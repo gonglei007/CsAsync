@@ -1,3 +1,14 @@
+# Build results
+**/bin/
+**/obj/
+
+# IDE
+*.suo
+*.userprefs
+.vs/
+
+# OS
+.DS_Store
 /obj
 /bin
 /*.suo
