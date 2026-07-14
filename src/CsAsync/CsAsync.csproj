@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>CsAsync</PackageId>
+    <Version>2.0.0</Version>
+    <Authors>CsAsync Contributors</Authors>
+    <Description>C# asynchronous flow control library inspired by Node.js async. Provides Waterfall, Whilst, Each, and more patterns for composing callback-based and Task-based async workflows.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>async;flow-control;waterfall;whilst;each;callback;task</PackageTags>
+  </PropertyGroup>
+
+</Project>

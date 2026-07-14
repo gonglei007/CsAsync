@@ -1,0 +1,12 @@
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/bin/Debug/net9.0/CsAsync.deps.json
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/bin/Debug/net9.0/CsAsync.dll
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/bin/Debug/net9.0/CsAsync.pdb
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/obj/Debug/net9.0/CsAsync.GeneratedMSBuildEditorConfig.editorconfig
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/obj/Debug/net9.0/CsAsync.AssemblyInfoInputs.cache
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/obj/Debug/net9.0/CsAsync.AssemblyInfo.cs
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/obj/Debug/net9.0/CsAsync.csproj.CoreCompileInputs.cache
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/obj/Debug/net9.0/CsAsync.sourcelink.json
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/obj/Debug/net9.0/CsAsync.dll
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/obj/Debug/net9.0/refint/CsAsync.dll
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/obj/Debug/net9.0/CsAsync.pdb
+/Users/gonglei/Works/GO/GGFramework/repo/CsAsync/src/CsAsync/obj/Debug/net9.0/ref/CsAsync.dll
