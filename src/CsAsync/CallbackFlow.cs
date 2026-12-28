@@ -4,7 +4,7 @@ internal static class CallbackFlow
 {
     public static void Start(Func<CancellationToken, Task> run, Action<Exception> callback, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(callback);
+        if (callback is null) throw new ArgumentNullException(nameof(callback));
         _ = NotifyAsync(run(ct), callback);
     }
 

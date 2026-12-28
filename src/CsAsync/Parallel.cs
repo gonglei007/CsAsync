@@ -1,3 +1,5 @@
+using System.Runtime.ExceptionServices;
+
 namespace CsAsync;
 
 /// <summary>Runs a snapshot of registered tasks, stopping on the first error.</summary>
@@ -13,7 +15,7 @@ public class Parallel
 
     public void AddTask(Action<Action<Exception>> task)
     {
-        ArgumentNullException.ThrowIfNull(task);
+        if (task is null) throw new ArgumentNullException(nameof(task));
         lock (_tasks) _tasks.Add(task);
     }
 
@@ -42,7 +44,7 @@ public class Parallel
     public async Task<T[]> RunAndCollectAsync<T>(
         Func<Action<T?>, Action<Exception>> taskFactory, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(taskFactory);
+        if (taskFactory is null) throw new ArgumentNullException(nameof(taskFactory));
         ct.ThrowIfCancellationRequested();
         var tasks = Snapshot();
         var adapters = new Action<Exception>[tasks.Length];
@@ -74,7 +76,7 @@ public class Parallel
         IEnumerable<Action<Action<Exception?, T>>> tasks,
         ParallelOptions? options = null, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(tasks);
+        if (tasks is null) throw new ArgumentNullException(nameof(tasks));
         ct.ThrowIfCancellationRequested();
         var snapshot = tasks.ToArray();
         if (Array.Exists(snapshot, task => task is null))
@@ -96,23 +98,37 @@ public class Parallel
         if (limit < 0) throw new ArgumentOutOfRangeException(nameof(ParallelOptions.MaxConcurrency));
         if (count == 0) return;
 
-        // Each worker owns its slot until the callback settles. ForEachAsync cancels
-        // the other workers' tokens on failure, including waits for missing callbacks.
-        try
+        // A worker keeps its slot until its callback completes. Sibling waits must be
+        // interrupted on failure, even if a legacy operation never calls back.
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct, CancellationToken.None);
+        ExceptionDispatchInfo? failure = null;
+        int next = -1;
+
+        async Task WorkerAsync()
         {
-            await System.Threading.Tasks.Parallel.ForEachAsync(Enumerable.Range(0, count),
-                new System.Threading.Tasks.ParallelOptions
+            try
+            {
+                while (!stop.IsCancellationRequested)
                 {
-                    CancellationToken = ct,
-                    MaxDegreeOfParallelism = limit == 0 ? count : Math.Min(count, limit),
-                    TaskScheduler = TaskScheduler.Default
-                }, execute).ConfigureAwait(false);
+                    int index = Interlocked.Increment(ref next);
+                    if (index >= count) return;
+                    await execute(index, stop.Token).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (Interlocked.CompareExchange(ref failure, ExceptionDispatchInfo.Capture(ex), null) is null)
+                    stop.Cancel();
+            }
         }
-        catch (TaskCanceledException) when (ct.IsCancellationRequested)
-        {
-            // Keep the public callback's original cancellation type and caller token.
-            throw new OperationCanceledException(ct);
-        }
+
+        var workers = new Task[limit == 0 ? count : Math.Min(count, limit)];
+        for (int i = 0; i < workers.Length; i++)
+            workers[i] = Task.Run(WorkerAsync);
+
+        await Task.WhenAll(workers).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        failure?.Throw();
     }
 }
 

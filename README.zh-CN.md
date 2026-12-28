@@ -30,13 +30,40 @@
 
 ## 安装
 
-当前源码面向 `net9.0`。从你的 .NET 9 项目目录引用本地源码，在代码中添加 `using CsAsync;`。以下示例使用当前仓库的 API。
+当前源码同时构建 `netstandard2.1` 和 `net9.0`，两个目标共用回调、取消和并发调度实现。运行库不依赖 Unity 或第三方包。
+
+| 使用环境 | 选择的程序集 |
+|---|---|
+| .NET 9 | `lib/net9.0/CsAsync.dll` |
+| .NET 8 或其他兼容 .NET Standard 2.1 的宿主 | `lib/netstandard2.1/CsAsync.dll` |
+| Unity 6 | 只导入 `lib/netstandard2.1/CsAsync.dll` |
+
+在 .NET 项目中引用相邻的源码仓库，SDK 会选择兼容的目标。在代码中添加 `using CsAsync;`。
 
 ```bash
 dotnet add reference ../CsAsync/src/CsAsync/CsAsync.csproj
 ```
 
 使用 NuGet 发行版时可运行 `dotnet add package CsAsync`，请先核对所选版本包含需要的接口。
+
+## Unity 接入
+
+1. 在仓库根目录运行 `dotnet pack src/CsAsync -c Release -o bin/packages`。将生成的 `.nupkg` 作为 ZIP 打开。
+2. 将 `lib/netstandard2.1/CsAsync.dll` 复制到 Unity 工程的 `Assets/Plugins/`。API Compatibility Level 选择 .NET Standard 2.1。只保留一份 CsAsync，不要同时导入另一个目标或源码。
+3. 从 Unity 主线程调用并直接 `await`。步骤在线程池运行，将访问场景、组件和 UI 的操作放在回到 Unity 上下文后执行。使用 `Start` 时请主动把需要 Unity API 的工作派发回主线程。
+
+```csharp
+// Inside an async method called on Unity's main thread
+int[] values = await CsAsync.Parallel.CollectAsync<int>(
+    new System.Action<System.Action<System.Exception, int>>[]
+    {
+        done => done(null, 42),
+        done => done(null, 7)
+    }, new CsAsync.ParallelOptions { MaxConcurrency = 2 });
+UnityEngine.Debug.Log(values[0]);
+```
+
+下文的 .NET 示例使用较新的 C# 语法。Unity 脚本可使用上面的显式数组写法。
 
 ## API 概览
 
@@ -237,11 +264,19 @@ var results = await batch.RunAndCollectAsync<int>(publish =>
 
 `Waterfall.AddTask(Action<TaskCallback>)` 和 `DoCallback(null)` 仍可使用。旧版三参数 `Whilst` 和非泛型 `Each` 构造时自动启动，避免再次调用 `Start`。新代码推荐 `Each<T>` 和显式 `Start(callback, ct)` 或 `RunAsync(ct)`。
 
-在仓库根目录执行回归测试。
+使用 .NET 9 或更新的 SDK，并安装 .NET 8 和 .NET 9 运行时。在仓库根目录执行测试。两组测试会检查实际加载的程序集目标，分别覆盖 Standard 2.1 和 .NET 9。
 
 ```bash
-dotnet test CsAsync.sln -c Release
+dotnet test CsAsync.sln -c Release -warnaserror
 ```
+
+在 Windows 上通过 PowerShell 7 和安装了 Windows Build Support 的 Unity Editor 运行独立验证。替换下面的编辑器路径。
+
+```powershell
+./tests/Unity/Invoke-Smoke.ps1 -Unity 'C:/Unity/6000.7.0f1/Editor/Unity.exe'
+```
+
+脚本每次新建空工程，从本地包提取 DLL，执行 Editor Play Mode、构建并运行 Windows x64 Mono Player。默认在临时目录保留工程及 `Editor.log`、`Build.log` 和 `Player.log`，可用 `-WorkRoot` 指定父目录。详见[验证范围](https://github.com/gonglei007/CsAsync/blob/master/tests/Unity/README.md)。
 
 ## 参考
 

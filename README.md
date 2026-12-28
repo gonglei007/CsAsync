@@ -30,13 +30,40 @@ Nested async callbacks quickly become unreadable — especially in game developm
 
 ## Installation
 
-This source tree targets `net9.0`. From a .NET 9 project, reference the checkout and add `using CsAsync;`. The examples use the API in this repository.
+The library builds for `netstandard2.1` and `net9.0` with shared callback, cancellation and scheduling logic. It has no Unity or third-party runtime dependency.
+
+| Consumer | Assembly |
+|---|---|
+| .NET 9 | `lib/net9.0/CsAsync.dll` |
+| .NET 8 or another .NET Standard 2.1 host | `lib/netstandard2.1/CsAsync.dll` |
+| Unity 6 | Import only `lib/netstandard2.1/CsAsync.dll` |
+
+From a .NET project next to a CsAsync checkout, add a project reference and use `using CsAsync;`. The SDK selects the compatible target.
 
 ```bash
 dotnet add reference ../CsAsync/src/CsAsync/CsAsync.csproj
 ```
 
 For released builds, use `dotnet add package CsAsync` after checking that the selected version includes the APIs you need.
+
+## Unity integration
+
+1. Run `dotnet pack src/CsAsync -c Release -o bin/packages` at the repository root. Open the generated `.nupkg` as a ZIP.
+2. Copy `lib/netstandard2.1/CsAsync.dll` to `Assets/Plugins/`. Select .NET Standard 2.1 for API Compatibility Level. Keep one copy of CsAsync and exclude the other target and library sources.
+3. Call and directly `await` from the Unity main thread. Steps run on the thread pool. Access scenes, components and UI after returning to the Unity context. When using `Start`, explicitly dispatch Unity API calls to the main thread.
+
+```csharp
+// Inside an async method called on Unity's main thread
+int[] values = await CsAsync.Parallel.CollectAsync<int>(
+    new System.Action<System.Action<System.Exception, int>>[]
+    {
+        done => done(null, 42),
+        done => done(null, 7)
+    }, new CsAsync.ParallelOptions { MaxConcurrency = 2 });
+UnityEngine.Debug.Log(values[0]);
+```
+
+The .NET examples below use newer C# syntax. Use explicit arrays as above in Unity scripts.
 
 ## API Overview
 
@@ -237,11 +264,19 @@ var results = await batch.RunAndCollectAsync<int>(publish =>
 
 `Waterfall.AddTask(Action<TaskCallback>)` and `DoCallback(null)` remain available. The legacy three-argument constructors for `Whilst` and non-generic `Each` start immediately. Avoid calling `Start` again. Prefer `Each<T>` and explicit `Start(callback, ct)` or `RunAsync(ct)` for new code.
 
-Run the regression suite from the repository root.
+Use .NET SDK 9 or later with the .NET 8 and .NET 9 runtimes installed. Run the suite from the repository root. Each test host checks which assembly it loaded to verify coverage of both targets.
 
 ```bash
-dotnet test CsAsync.sln -c Release
+dotnet test CsAsync.sln -c Release -warnaserror
 ```
+
+On Windows, run the standalone checks with PowerShell 7 and a Unity Editor with Windows Build Support. Substitute your editor path below.
+
+```powershell
+./tests/Unity/Invoke-Smoke.ps1 -Unity 'C:/Unity/6000.7.0f1/Editor/Unity.exe'
+```
+
+Each run creates an empty project, extracts the DLL from the local package, runs Editor Play Mode, builds and launches the Windows x64 Mono Player. The project and `Editor.log`, `Build.log` and `Player.log` remain under the temporary directory. Use `-WorkRoot` to choose a parent directory. See [verification coverage](https://github.com/gonglei007/CsAsync/blob/master/tests/Unity/README.md).
 
 ## License
 

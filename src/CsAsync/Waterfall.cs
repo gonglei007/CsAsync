@@ -39,7 +39,7 @@ public class Waterfall
     /// </summary>
     public void AddTask(Action<Action<Exception>> task)
     {
-        ArgumentNullException.ThrowIfNull(task);
+        if (task is null) throw new ArgumentNullException(nameof(task));
         lock (_tasks) _tasks.Enqueue(task);
     }
 
@@ -49,7 +49,7 @@ public class Waterfall
     [Obsolete("Use AddTask(Action<Action<Exception>>) instead.")]
     public void AddTask(Action<TaskCallback> task)
     {
-        ArgumentNullException.ThrowIfNull(task);
+        if (task is null) throw new ArgumentNullException(nameof(task));
         AddTask((Action<Exception> cb) => task(new TaskCallback(cb)));
     }
 
