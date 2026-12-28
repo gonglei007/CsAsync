@@ -78,12 +78,20 @@ catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequest
 
 ### GGFramework Demo
 
-[GGFramework-Demo](https://github.com/gonglei007/GGFramework-Demo) 直接安装 `com.gonglei.csasync`，[锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/70c0c9a92bdc5985938bddecbef84650eb84819b/unity_project/Packages/packages-lock.json)固定到 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)（[ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)）。这项集成可选。GGClient 负责启动流程和大厅交接，CsAsync 在初始化阶段串行执行任务，在当前页面限制并发加载数。移除包后，示例入口自动隐藏，常规离线和联机入口仍可用。
+[GGFramework-Demo](https://github.com/gonglei007/GGFramework-Demo) 直接安装 `com.gonglei.csasync`，[锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/70c0c9a92bdc5985938bddecbef84650eb84819b/unity_project/Packages/packages-lock.json)固定到 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)（[ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)）。这项集成可选。GGClient 负责启动流程和大厅交接，CsAsync 在初始化阶段串行执行任务，在当前页面限制并发加载数。移除包后，串行启动按钮和 CsAsync 编排面板自动隐藏，常规离线和联机入口仍可用。
 
 1. 在 Unity 中打开 `unity_project`，选择 **GGFramework → Demo → Play Showcase**。点击 **Start offline + CsAsync · serial tasks**，依次读取配置、校验初始金币、生成大厅摘要。
 2. 在 **CsAsync 编排** 面板点击 **暂留首批回调**，等到 **2/4** 再从主页切到背包。旧页忽略 2 个迟到结果，另 2 项不再启动。新页按输入顺序交付 4 项结果，只在主线程更新一次 UI。[体验步骤](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/client-startup-showcase.md#csasync-异步编排)
 
 [Demo 70c0c9a 的 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52277331504/attempts/2) 在 Unity 6000.7.0f1 上通过 **11/11 个桌面阶段**。Editor 和 Windows Player 启动与运行期各 **97/97**，其中 [CsAsync 各 6/6](https://github.com/gonglei007/GGFramework-Demo/blob/b2db7749e5cfdebf2f2dcd21a703b910ff81ff77/documents/showcase-verification.md#70c0c9a-远端验收)。Android ARM64 IL2CPP 开发包构建和签名检查通过，未运行真机。
+
+#### 商店图标批次
+
+[Demo 锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/41fa7ffe3a9de27b4f7af95ea73a144423e45221/unity_project/Packages/packages-lock.json)将可选包固定到 `unity-v0.1.0-preview.1`。从普通离线或联机入口进入大厅，选择 **配置 / 商店 → 8 件集市**。点击 **并发 2 → 暂留首批**，可看到 2 项加载中、6 项排队。点击 **继续交付** 完成加载，或点击 **取消批次** 释放资源。[商店体验步骤](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/config-shop.md#图标批次)
+
+CsAsync 将并发上限设为 1、2 或 4，GGResource Groups 管理图标句柄。移除 `com.gonglei.csasync` 后商店仍可用，自动改用 Unity 协程，沿用相同的并发上限和清理规则。[两条路径均已通过本地验证](https://github.com/gonglei007/GGFramework-Demo/blob/41fa7ffe3a9de27b4f7af95ea73a144423e45221/documents/showcase-verification.md#商店图标批次验收)。
+
+[Demo 41fa7ff 的 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52310390281/attempts/2) 使用**已安装 CsAsync** 的工程，通过 **11/11 个桌面阶段**。Editor 冒烟通过 **269** 项，Windows Player 通过 **268** 项。两端[商店各 19/19，其中新增批次检查各 8/8](https://github.com/gonglei007/GGFramework-Demo/blob/dc030ae60b300d5a7f20805f9f9563d1820c2ea5/documents/showcase-verification.md#41fa7ff-远端验收)。
 
 ### 仅使用核心 DLL
 
