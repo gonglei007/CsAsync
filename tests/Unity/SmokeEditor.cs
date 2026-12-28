@@ -10,6 +10,19 @@ public static class SmokeEditor
 {
     private const string ScenePath = "Assets/Smoke.unity";
 
+    [InitializeOnLoadMethod]
+    private static void WatchPlayMode()
+    {
+        EditorApplication.playModeStateChanged += state =>
+        {
+            if (state != PlayModeStateChange.EnteredEditMode) return;
+            int code = SessionState.GetInt("CsAsync.Smoke.Exit", -1);
+            if (code < 0) return;
+            SessionState.EraseInt("CsAsync.Smoke.Exit");
+            EditorApplication.delayCall += () => EditorApplication.Exit(code);
+        };
+    }
+
     public static void Play()
     {
         var target = NamedBuildTarget.Standalone;

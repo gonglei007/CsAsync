@@ -36,7 +36,7 @@
 |---|---|
 | .NET 9 | `lib/net9.0/CsAsync.dll` |
 | .NET 8 或其他兼容 .NET Standard 2.1 的宿主 | `lib/netstandard2.1/CsAsync.dll` |
-| Unity 6 | 只导入 `lib/netstandard2.1/CsAsync.dll` |
+| Unity 6 | 独立 UPM 包，或仅使用核心 DLL `lib/netstandard2.1/CsAsync.dll` |
 
 在 .NET 项目中引用相邻的源码仓库，SDK 会选择兼容的目标。在代码中添加 `using CsAsync;`。
 
@@ -47,6 +47,36 @@ dotnet add reference ../CsAsync/src/CsAsync/CsAsync.csproj
 使用 NuGet 发行版时可运行 `dotnet add package CsAsync`，请先核对所选版本包含需要的接口。
 
 ## Unity 接入
+
+### Unity Package Manager 预览包
+
+在 Package Manager 中选择 **Install package from git URL**，粘贴以下固定版本地址。此包独立于 GGFramework，内含核心源码和 Unity 适配器。先移除工程内旧的 CsAsync DLL 或源码副本。
+
+```text
+https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#unity-v0.1.0-preview.1
+```
+
+使用自定义 asmdef 的脚本需要引用 `CsAsync` 和 `CsAsync.Unity`。在 Samples 中导入 **Getting Started**，将 `CsAsyncExample` 挂到空物体，运行后物体名变为 `CsAsync Score 42`。
+
+在主线程上创建作用域。下面的代码可放进 `MonoBehaviour` 的异步方法中。
+
+```csharp
+using var flow = CsAsync.Unity.UnityFlow.For(this);
+var sequence = new CsAsync.Waterfall();
+sequence.AddTask(flow.Step(() => gameObject.name = "Ready"));
+try
+{
+    await sequence.RunAsync(flow.Token);
+}
+catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequested) { }
+```
+
+- `UnityFlow.For(this)` 随组件销毁、退出运行、外部令牌取消或主动释放而取消。停用组件仍保留作用域。需要随停用取消时，在 `OnDisable` 释放它。
+- `UnityFlow.ForPlaySession()` 适用于跨场景工作。两种作用域都支持传入调用方令牌。把 `flow.Token` 传入 `Start` 或 `RunAsync` 才能结束等待中的旧回调。
+- `flow.InvokeAsync(() => gameObject.name)` 在主线程读取值。主线程调用同步执行，工作线程调用排队执行，取消后尚未开始的动作会跳过。调度只覆盖传入的同步委托，原有任务和最终回调的线程约定不变。
+- 详见[包内说明](Packages/com.gonglei.csasync/README.md)和[预览版发布记录](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)。Unity 与 NuGet 分开版本管理。
+
+### 仅使用核心 DLL
 
 1. 在仓库根目录运行 `dotnet pack src/CsAsync -c Release -o bin/packages`。将生成的 `.nupkg` 作为 ZIP 打开。
 2. 将 `lib/netstandard2.1/CsAsync.dll` 复制到 Unity 工程的 `Assets/Plugins/`。API Compatibility Level 选择 .NET Standard 2.1。只保留一份 CsAsync，不要同时导入另一个目标或源码。
@@ -273,10 +303,13 @@ dotnet test CsAsync.sln -c Release -warnaserror
 在 Windows 上通过 PowerShell 7 和安装了 Windows Build Support 的 Unity Editor 运行独立验证。替换下面的编辑器路径。
 
 ```powershell
-./tests/Unity/Invoke-Smoke.ps1 -Unity 'C:/Unity/6000.7.0f1/Editor/Unity.exe'
+$unity = 'C:/Unity/6000.7.0f1/Editor/Unity.exe'
+./tests/Unity/Invoke-Smoke.ps1 -Unity $unity -Mode Upm
+./tests/Unity/Invoke-Smoke.ps1 -Unity $unity -Mode Git
+./tests/Unity/Invoke-Smoke.ps1 -Unity $unity -Mode Dll
 ```
 
-脚本每次新建空工程，从本地包提取 DLL，执行 Editor Play Mode、构建并运行 Windows x64 Mono Player。默认在临时目录保留工程及 `Editor.log`、`Build.log` 和 `Player.log`，可用 `-WorkRoot` 指定父目录。详见[验证范围](https://github.com/gonglei007/CsAsync/blob/master/tests/Unity/README.md)。
+脚本每次新建空工程，分别从本地 UPM、公开 Git 标签或本地 NuGet DLL 接入，执行 Editor Play Mode、构建并运行 Windows x64 Mono Player。默认在临时目录保留工程及 `Editor.log`、`Build.log` 和 `Player.log`，可用 `-WorkRoot` 指定父目录。详见[验证范围](https://github.com/gonglei007/CsAsync/blob/master/tests/Unity/README.md)。
 
 ## 参考
 

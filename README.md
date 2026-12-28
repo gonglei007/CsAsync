@@ -36,7 +36,7 @@ The library builds for `netstandard2.1` and `net9.0` with shared callback, cance
 |---|---|
 | .NET 9 | `lib/net9.0/CsAsync.dll` |
 | .NET 8 or another .NET Standard 2.1 host | `lib/netstandard2.1/CsAsync.dll` |
-| Unity 6 | Import only `lib/netstandard2.1/CsAsync.dll` |
+| Unity 6 | Standalone UPM package or core-only `lib/netstandard2.1/CsAsync.dll` |
 
 From a .NET project next to a CsAsync checkout, add a project reference and use `using CsAsync;`. The SDK selects the compatible target.
 
@@ -47,6 +47,36 @@ dotnet add reference ../CsAsync/src/CsAsync/CsAsync.csproj
 For released builds, use `dotnet add package CsAsync` after checking that the selected version includes the APIs you need.
 
 ## Unity integration
+
+### Unity Package Manager preview
+
+Select **Install package from git URL** in Package Manager and paste the pinned URL. The package includes both the shared workflow sources and the Unity adapter, with no GGFramework dependency. Remove older CsAsync DLLs or copied sources first.
+
+```text
+https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#unity-v0.1.0-preview.1
+```
+
+Reference `CsAsync` and `CsAsync.Unity` from custom assembly definitions. Import **Getting Started** from Samples, attach `CsAsyncExample` to a GameObject and enter Play Mode. Its name changes to `CsAsync Score 42`.
+
+Create the scope on the main thread. Use this inside an async method on a `MonoBehaviour`.
+
+```csharp
+using var flow = CsAsync.Unity.UnityFlow.For(this);
+var sequence = new CsAsync.Waterfall();
+sequence.AddTask(flow.Step(() => gameObject.name = "Ready"));
+try
+{
+    await sequence.RunAsync(flow.Token);
+}
+catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequested) { }
+```
+
+- `UnityFlow.For(this)` cancels on destruction, play exit, caller cancellation or disposal. Disabling the component keeps the scope alive. Dispose in `OnDisable` for a shorter lifetime.
+- `UnityFlow.ForPlaySession()` can span scenes. Both factories accept a caller token. Pass `flow.Token` to `Start` or `RunAsync` to cancel pending callback waits.
+- `flow.InvokeAsync(() => gameObject.name)` reads a value on the main thread. Calls run inline there or queue from workers. Cancellation skips pending actions. Only the synchronous delegate is dispatched. Existing step and final callbacks retain their threading behavior.
+- See the [package guide](Packages/com.gonglei.csasync/README.md) and [preview release](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1). Unity and NuGet are versioned independently.
+
+### Core DLL only
 
 1. Run `dotnet pack src/CsAsync -c Release -o bin/packages` at the repository root. Open the generated `.nupkg` as a ZIP.
 2. Copy `lib/netstandard2.1/CsAsync.dll` to `Assets/Plugins/`. Select .NET Standard 2.1 for API Compatibility Level. Keep one copy of CsAsync and exclude the other target and library sources.
@@ -273,10 +303,13 @@ dotnet test CsAsync.sln -c Release -warnaserror
 On Windows, run the standalone checks with PowerShell 7 and a Unity Editor with Windows Build Support. Substitute your editor path below.
 
 ```powershell
-./tests/Unity/Invoke-Smoke.ps1 -Unity 'C:/Unity/6000.7.0f1/Editor/Unity.exe'
+$unity = 'C:/Unity/6000.7.0f1/Editor/Unity.exe'
+./tests/Unity/Invoke-Smoke.ps1 -Unity $unity -Mode Upm
+./tests/Unity/Invoke-Smoke.ps1 -Unity $unity -Mode Git
+./tests/Unity/Invoke-Smoke.ps1 -Unity $unity -Mode Dll
 ```
 
-Each run creates an empty project, extracts the DLL from the local package, runs Editor Play Mode, builds and launches the Windows x64 Mono Player. The project and `Editor.log`, `Build.log` and `Player.log` remain under the temporary directory. Use `-WorkRoot` to choose a parent directory. See [verification coverage](https://github.com/gonglei007/CsAsync/blob/master/tests/Unity/README.md).
+Each run creates an empty project, selects the local UPM package, Git tag or NuGet DLL, runs Editor Play Mode, builds and launches the Windows x64 Mono Player. The project and `Editor.log`, `Build.log` and `Player.log` remain under the temporary directory. Use `-WorkRoot` to choose a parent directory. See [verification coverage](https://github.com/gonglei007/CsAsync/blob/master/tests/Unity/README.md).
 
 ## License
 

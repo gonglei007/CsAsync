@@ -8,7 +8,7 @@ using UnityEngine;
 using Batch = CsAsync.Parallel;
 using Limits = CsAsync.ParallelOptions;
 
-// Copied into an empty project. Only the packaged .NET Standard DLL is referenced.
+// The same legacy checks run against either a NuGet DLL or the UPM source package.
 public static class Smoke
 {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -29,7 +29,8 @@ public static class Smoke
             Debug.LogException(error);
         }
 #if UNITY_EDITOR
-        UnityEditor.EditorApplication.Exit(exitCode);
+        UnityEditor.SessionState.SetInt("CsAsync.Smoke.Exit", exitCode);
+        UnityEditor.EditorApplication.ExitPlaymode();
 #else
         Application.Quit(exitCode);
 #endif
@@ -44,8 +45,13 @@ public static class Smoke
     private static async Task RunAsync()
     {
         int main = Thread.CurrentThread.ManagedThreadId;
+#if CSASYNC_UPM
+        Check(typeof(Waterfall).Assembly.GetName().Name == "CsAsync" &&
+              typeof(CsAsync.Unity.UnityFlow).Assembly.GetName().Name == "CsAsync.Unity", "upm-assemblies");
+#else
         var target = typeof(Waterfall).Assembly.GetCustomAttribute<TargetFrameworkAttribute>();
         Check(target?.FrameworkName == ".NETStandard,Version=v2.1", "netstandard2.1");
+#endif
 
         int attempts = 0;
         var sequence = new Waterfall(new WaterfallOptions { MaxRetriesPerTask = 1 });
@@ -133,5 +139,8 @@ public static class Smoke
         catch (FormatException error) { original = error == expected; }
         Check(original, "fail-fast");
         Check(Thread.CurrentThread.ManagedThreadId == main, "unity-await-context");
+#if CSASYNC_UPM
+        await UpmChecks.RunAsync(main, Check);
+#endif
     }
 }

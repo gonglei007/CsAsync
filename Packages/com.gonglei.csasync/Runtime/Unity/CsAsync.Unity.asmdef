@@ -1,0 +1,5 @@
+{
+  "name": "CsAsync.Unity",
+  "rootNamespace": "CsAsync.Unity",
+  "references": ["CsAsync"]
+}

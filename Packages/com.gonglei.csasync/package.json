@@ -1,0 +1,21 @@
+{
+  "name": "com.gonglei.csasync",
+  "displayName": "CsAsync",
+  "version": "0.1.0-preview.1",
+  "unity": "6000.0",
+  "description": "Callback and Task workflows with Unity main-thread dispatch and lifetime cancellation.",
+  "license": "MIT",
+  "author": { "name": "CsAsync Contributors" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gonglei007/CsAsync.git",
+    "directory": "Packages/com.gonglei.csasync"
+  },
+  "samples": [
+    {
+      "displayName": "Getting Started",
+      "description": "Run a Waterfall and apply its result on the main thread while its owner is alive.",
+      "path": "Samples~/GettingStarted"
+    }
+  ]
+}
