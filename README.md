@@ -76,6 +76,15 @@ catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequest
 - `flow.InvokeAsync(() => gameObject.name)` reads a value on the main thread. Calls run inline there or queue from workers. Cancellation skips pending actions. Only the synchronous delegate is dispatched. Existing step and final callbacks retain their threading behavior.
 - See the [package guide](Packages/com.gonglei.csasync/README.md) and [preview release](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1). Unity and NuGet are versioned independently.
 
+### GGFramework Demo
+
+[GGFramework-Demo](https://github.com/gonglei007/GGFramework-Demo) installs `com.gonglei.csasync` directly and [locks it](https://github.com/gonglei007/GGFramework-Demo/blob/70c0c9a92bdc5985938bddecbef84650eb84819b/unity_project/Packages/packages-lock.json) to [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1) ([ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)). The integration is optional. GGClient owns startup and hands data to the lobby. CsAsync orders tasks within initialization and limits concurrent loads on the active page. Removing the package hides these controls and leaves the regular offline and online flows available.
+
+1. Open `unity_project` in Unity and choose **GGFramework → Demo → Play Showcase**. Select **Start offline + CsAsync · serial tasks** to run the configuration, validation and summary steps in sequence.
+2. In **CsAsync 编排**, select **暂留首批回调**. At **2/4**, switch from Home to Inventory. The old page ignores two late results and skips two queued loads. The new page publishes four results in input order with one main-thread UI update. [Walkthrough](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/client-startup-showcase.md#csasync-异步编排)
+
+[Demo 70c0c9a on GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52277331504/attempts/2) passed **11/11 desktop stages** on Unity 6000.7.0f1. Editor and Windows Player each passed **97/97** startup and runtime checks, including [all six CsAsync checks](https://github.com/gonglei007/GGFramework-Demo/blob/b2db7749e5cfdebf2f2dcd21a703b910ff81ff77/documents/showcase-verification.md#70c0c9a-远端验收). The Android ARM64 IL2CPP development APK passed build and signature checks. No device tests ran.
+
 ### Core DLL only
 
 1. Run `dotnet pack src/CsAsync -c Release -o bin/packages` at the repository root. Open the generated `.nupkg` as a ZIP.
