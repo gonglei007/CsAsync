@@ -127,21 +127,15 @@ public class EachTests
     }
 
     [Fact]
-    public void Start_CallbackStyle_InvokesCallbackOnCompletion()
+    public async Task Start_CallbackStyle_InvokesCallbackOnCompletion()
     {
-        var callbackCalled = false;
+        var finished = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var each = new Each<string>(["test"], (item, cb) =>
         {
             cb(null!);
         });
 
-        each.Start(ex =>
-        {
-            callbackCalled = true;
-            Assert.Null(ex);
-        });
-
-        Thread.Sleep(200);
-        Assert.True(callbackCalled);
+        each.Start(error => finished.SetResult(error));
+        Assert.Null(await finished.Task.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 }

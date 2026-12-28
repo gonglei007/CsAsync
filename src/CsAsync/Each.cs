@@ -24,96 +24,22 @@ public class Each<T>
         _iterator = iterator ?? throw new ArgumentNullException(nameof(iterator));
     }
 
-    /// <summary>
-    /// Starts iterating over the collection.
-    /// </summary>
-    public void Start(Action<Exception> callback)
-    {
-        ArgumentNullException.ThrowIfNull(callback);
-        ExecuteLoop(_items.GetEnumerator(), callback, CancellationToken.None);
-    }
+    public void Start(Action<Exception> callback) => Start(callback, CancellationToken.None);
 
-    /// <summary>
-    /// Starts iterating with cancellation support.
-    /// </summary>
     public void Start(Action<Exception> callback, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(callback);
+        => CallbackFlow.Start(RunAsync, callback, ct);
 
-        if (ct.IsCancellationRequested)
-        {
-            callback(new OperationCanceledException(ct));
-            return;
-        }
-
-        ExecuteLoop(_items.GetEnumerator(), callback, ct);
-    }
-
-    /// <summary>
-    /// Runs the iteration and returns a <see cref="Task"/> that completes when
-    /// all items have been processed or an error occurs.
-    /// </summary>
     public async Task RunAsync(CancellationToken ct = default)
     {
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        if (ct.IsCancellationRequested)
-            throw new OperationCanceledException(ct);
-
-        Start(ex =>
+        ct.ThrowIfCancellationRequested();
+        using var enumerator = _items.GetEnumerator();
+        while (true)
         {
-            if (ex is OperationCanceledException oce)
-                tcs.TrySetCanceled(oce.CancellationToken);
-            else if (ex != null)
-                tcs.TrySetException(ex);
-            else
-                tcs.TrySetResult();
-        }, ct);
-
-        try
-        {
-            await tcs.Task;
+            ct.ThrowIfCancellationRequested();
+            if (!enumerator.MoveNext()) return;
+            var item = enumerator.Current;
+            await CallbackFlow.InvokeAsync(done => _iterator(item, done), ct).ConfigureAwait(false);
         }
-        catch (TaskCanceledException)
-        {
-            throw new OperationCanceledException(ct);
-        }
-    }
-
-    private void ExecuteLoop(IEnumerator<T> enumerator, Action<Exception> callback, CancellationToken ct)
-    {
-        if (ct.IsCancellationRequested)
-        {
-            enumerator.Dispose();
-            callback(new OperationCanceledException(ct));
-            return;
-        }
-
-        if (!enumerator.MoveNext())
-        {
-            enumerator.Dispose();
-            callback(null!);
-            return;
-        }
-
-        var item = enumerator.Current;
-
-        // Schedule on Task.Run to prevent stack overflow from synchronous callbacks.
-        Task.Run(() =>
-        {
-            _iterator(item, ex =>
-            {
-                if (ex != null)
-                {
-                    enumerator.Dispose();
-                    callback(ex);
-                }
-                else
-                {
-                    ExecuteLoop(enumerator, callback, ct);
-                }
-            });
-        }, ct);
     }
 }
 
@@ -130,4 +56,8 @@ public class Each : Each<object>
         : base(items, iterator)
     {
     }
+
+    /// <summary>Legacy constructor that starts iteration immediately.</summary>
+    public Each(object[] items, Action<object, Action<Exception>> iterator, Action<Exception> callback)
+        : this(items, iterator) => Start(callback);
 }

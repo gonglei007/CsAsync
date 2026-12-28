@@ -1,9 +1,6 @@
 namespace CsAsync;
 
-/// <summary>
-/// Executes multiple async tasks in parallel and invokes a callback when all complete.
-/// If any task fails, the final callback is invoked with the first error encountered.
-/// </summary>
+/// <summary>Runs a snapshot of registered tasks, stopping on the first error.</summary>
 public class Parallel
 {
     private readonly List<Action<Action<Exception>>> _tasks = new();
@@ -14,248 +11,114 @@ public class Parallel
         _options = options ?? new ParallelOptions();
     }
 
-    /// <summary>
-    /// Adds a task to execute in parallel.
-    /// </summary>
     public void AddTask(Action<Action<Exception>> task)
     {
         ArgumentNullException.ThrowIfNull(task);
-        _tasks.Add(task);
+        lock (_tasks) _tasks.Add(task);
     }
 
-    /// <summary>
-    /// Starts executing all tasks concurrently.
-    /// </summary>
-    public void Start(Action<Exception> callback)
+    private Action<Action<Exception>>[] Snapshot()
     {
-        ArgumentNullException.ThrowIfNull(callback);
-
-        if (_tasks.Count == 0)
-        {
-            callback(null!);
-            return;
-        }
-
-        ExecuteAll(callback, CancellationToken.None);
+        lock (_tasks) return _tasks.ToArray();
     }
 
-    /// <summary>
-    /// Starts executing all tasks concurrently with cancellation support.
-    /// </summary>
+    public void Start(Action<Exception> callback) => Start(callback, CancellationToken.None);
+
     public void Start(Action<Exception> callback, CancellationToken ct)
+        => CallbackFlow.Start(RunAsync, callback, ct);
+
+    public Task RunAsync(CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(callback);
-
-        if (ct.IsCancellationRequested)
-        {
-            callback(new OperationCanceledException(ct));
-            return;
-        }
-
-        if (_tasks.Count == 0)
-        {
-            callback(null!);
-            return;
-        }
-
-        ExecuteAll(callback, ct);
+        var tasks = Snapshot();
+        return RunBatchAsync(tasks.Length, _options, ct,
+            async (index, token) => await CallbackFlow.InvokeAsync(tasks[index], token).ConfigureAwait(false));
     }
 
     /// <summary>
-    /// Runs all tasks in parallel and returns a <see cref="Task"/> that completes
-    /// when all finish, or faults on the first error.
+    /// Creates one adapter per registered task in registration order. On success the
+    /// adapter receives null and must publish its value before returning. Errors bypass
+    /// the adapter. Use CollectAsync for callbacks that directly produce a value.
     /// </summary>
-    public async Task RunAsync(CancellationToken ct = default)
+    public async Task<T[]> RunAndCollectAsync<T>(
+        Func<Action<T?>, Action<Exception>> taskFactory, CancellationToken ct = default)
     {
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        if (ct.IsCancellationRequested)
-            throw new OperationCanceledException(ct);
-
-        Start(ex =>
+        ArgumentNullException.ThrowIfNull(taskFactory);
+        ct.ThrowIfCancellationRequested();
+        var tasks = Snapshot();
+        var adapters = new Action<Exception>[tasks.Length];
+        var values = new TaskCompletionSource<T>[tasks.Length];
+        for (int i = 0; i < tasks.Length; i++)
         {
-            if (ex is OperationCanceledException oce)
-                tcs.TrySetCanceled(oce.CancellationToken);
-            else if (ex != null)
-                tcs.TrySetException(ex);
-            else
-                tcs.TrySetResult();
-        }, ct);
+            ct.ThrowIfCancellationRequested();
+            var value = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+            values[i] = value;
+            adapters[i] = taskFactory(result => value.TrySetResult(result!))
+                ?? throw new InvalidOperationException("The result factory returned a null adapter.");
+        }
 
+        var results = new T[tasks.Length];
+        await RunBatchAsync(tasks.Length, _options, ct, async (index, token) =>
+        {
+            await CallbackFlow.InvokeAsync(tasks[index], token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            adapters[index](null!);
+            if (!values[index].Task.IsCompletedSuccessfully)
+                throw new InvalidOperationException("The adapter did not publish a result.");
+            results[index] = await values[index].Task.ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        return results;
+    }
+
+    /// <summary>Runs value-producing callbacks and returns results in input order.</summary>
+    public static async Task<T[]> CollectAsync<T>(
+        IEnumerable<Action<Action<Exception?, T>>> tasks,
+        ParallelOptions? options = null, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        ct.ThrowIfCancellationRequested();
+        var snapshot = tasks.ToArray();
+        if (Array.Exists(snapshot, task => task is null))
+            throw new ArgumentException("A task cannot be null.", nameof(tasks));
+
+        var results = new T[snapshot.Length];
+        await RunBatchAsync(snapshot.Length, options ?? new ParallelOptions(), ct, async (index, token) =>
+        {
+            results[index] = await CallbackFlow.InvokeAsync<T>(snapshot[index], token).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        return results;
+    }
+
+    private static async Task RunBatchAsync(int count, ParallelOptions options, CancellationToken ct,
+        Func<int, CancellationToken, ValueTask> execute)
+    {
+        ct.ThrowIfCancellationRequested();
+        int limit = options.MaxConcurrency;
+        if (limit < 0) throw new ArgumentOutOfRangeException(nameof(ParallelOptions.MaxConcurrency));
+        if (count == 0) return;
+
+        // Each worker owns its slot until the callback settles. ForEachAsync cancels
+        // the other workers' tokens on failure, including waits for missing callbacks.
         try
         {
-            await tcs.Task;
+            await System.Threading.Tasks.Parallel.ForEachAsync(Enumerable.Range(0, count),
+                new System.Threading.Tasks.ParallelOptions
+                {
+                    CancellationToken = ct,
+                    MaxDegreeOfParallelism = limit == 0 ? count : Math.Min(count, limit),
+                    TaskScheduler = TaskScheduler.Default
+                }, execute).ConfigureAwait(false);
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (ct.IsCancellationRequested)
         {
+            // Keep the public callback's original cancellation type and caller token.
             throw new OperationCanceledException(ct);
-        }
-    }
-
-    /// <summary>
-    /// Runs all tasks in parallel and collects results.
-    /// </summary>
-    /// <typeparam name="T">The result type produced by each task.</typeparam>
-    public Task<T[]> RunAndCollectAsync<T>(
-        Func<Action<T?>, Action<Exception>> taskFactory,
-        CancellationToken ct = default)
-    {
-        var tcs = new TaskCompletionSource<T[]>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var results = new T[_tasks.Count];
-        var completedCount = 0;
-        var errorSeen = false;
-        var lockObj = new object();
-
-        if (ct.IsCancellationRequested)
-        {
-            tcs.TrySetCanceled(ct);
-            return tcs.Task;
-        }
-
-        if (_tasks.Count == 0)
-        {
-            tcs.TrySetResult(Array.Empty<T>());
-            return tcs.Task;
-        }
-
-        for (int i = 0; i < _tasks.Count; i++)
-        {
-            var index = i;
-            var task = _tasks[i];
-
-            // Wrap the task to capture its result
-            var originalTask = task;
-            _tasks[index] = cb =>
-            {
-                var resultCb = new Action<T?>(result =>
-                {
-                    lock (lockObj)
-                    {
-                        if (errorSeen) return;
-                        results[index] = result!;
-                    }
-                });
-
-                // This is a simplified version — for full result passing,
-                // use the typed overload below.
-                originalTask(cb);
-            };
-        }
-
-        ExecuteAll(ex =>
-        {
-            lock (lockObj)
-            {
-                if (ex != null)
-                {
-                    errorSeen = true;
-                    if (ex is OperationCanceledException oce)
-                        tcs.TrySetCanceled(oce.CancellationToken);
-                    else
-                        tcs.TrySetException(ex);
-                }
-                else
-                {
-                    completedCount++;
-                    if (completedCount == _tasks.Count)
-                        tcs.TrySetResult(results);
-                }
-            }
-        }, ct);
-
-        // Hmm this approach doesn't work well. Let me provide a simpler typed API.
-        return tcs.Task;
-    }
-
-    private void ExecuteAll(Action<Exception> callback, CancellationToken ct)
-    {
-        var remaining = _tasks.Count;
-        var errorReported = 0; // 0 = no, 1 = yes
-        var lockObj = new object();
-
-        if (_options.MaxConcurrency > 0 && _options.MaxConcurrency < _tasks.Count)
-        {
-            // Semaphore-based concurrency limiting
-            using var semaphore = new SemaphoreSlim(_options.MaxConcurrency);
-            foreach (var task in _tasks)
-            {
-                if (ct.IsCancellationRequested || Volatile.Read(ref errorReported) == 1)
-                    break;
-
-                semaphore.Wait(ct);
-                var capturedTask = task;
-
-                Task.Run(() =>
-                {
-                    try
-                    {
-                        capturedTask(ex =>
-                        {
-                            semaphore.Release();
-
-                            if (ex != null && Interlocked.Exchange(ref errorReported, 1) == 0)
-                            {
-                                callback(ex);
-                            }
-                            else if (Interlocked.Decrement(ref remaining) == 0
-                                     && Volatile.Read(ref errorReported) == 0)
-                            {
-                                callback(null!);
-                            }
-                        });
-                    }
-                    catch (Exception ex)
-                    {
-                        semaphore.Release();
-                        if (Interlocked.Exchange(ref errorReported, 1) == 0)
-                            callback(ex);
-                    }
-                }, ct);
-            }
-        }
-        else
-        {
-            foreach (var task in _tasks)
-            {
-                if (ct.IsCancellationRequested || Volatile.Read(ref errorReported) == 1)
-                    break;
-
-                var capturedTask = task;
-                Task.Run(() =>
-                {
-                    try
-                    {
-                        capturedTask(ex =>
-                        {
-                            if (ex != null && Interlocked.Exchange(ref errorReported, 1) == 0)
-                            {
-                                callback(ex);
-                            }
-                            else if (Interlocked.Decrement(ref remaining) == 0
-                                     && Volatile.Read(ref errorReported) == 0)
-                            {
-                                callback(null!);
-                            }
-                        });
-                    }
-                    catch (Exception ex)
-                    {
-                        if (Interlocked.Exchange(ref errorReported, 1) == 0)
-                            callback(ex);
-                    }
-                }, ct);
-            }
         }
     }
 }
 
-/// <summary>
-/// Configuration options for <see cref="Parallel"/> execution.
-/// </summary>
+/// <summary>Configuration options for <see cref="Parallel"/> execution.</summary>
 public class ParallelOptions
 {
-    /// <summary>
-    /// Maximum number of tasks to execute concurrently. 0 means unlimited.
-    /// </summary>
+    /// <summary>Maximum concurrent tasks per run. Zero means unlimited.</summary>
     public int MaxConcurrency { get; set; }
 }

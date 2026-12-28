@@ -119,20 +119,14 @@ public class WhilstTests
     }
 
     [Fact]
-    public void Start_CallbackStyle_InvokesCallbackOnCompletion()
+    public async Task Start_CallbackStyle_InvokesCallbackOnCompletion()
     {
-        var callbackCalled = false;
+        var finished = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var whilst = new Whilst(
             test: () => false,
             fn: _ => { });
 
-        whilst.Start(ex =>
-        {
-            callbackCalled = true;
-            Assert.Null(ex);
-        });
-
-        Thread.Sleep(100);
-        Assert.True(callbackCalled);
+        whilst.Start(error => finished.SetResult(error));
+        Assert.Null(await finished.Task.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 }

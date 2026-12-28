@@ -20,10 +20,11 @@ public class WaterfallOptions
 /// <summary>
 /// Executes tasks sequentially in a waterfall pattern.
 /// Each task invokes its callback to proceed to the next task.
-/// If any task reports an error, the waterfall terminates immediately.
+/// Only ordinary failures can be retried. Cancellation and timeout are terminal.
 /// </summary>
 public class Waterfall
 {
+    private int _running;
     private readonly Queue<Action<Action<Exception>>> _tasks = new();
     private readonly WaterfallOptions _options;
 
@@ -39,7 +40,7 @@ public class Waterfall
     public void AddTask(Action<Action<Exception>> task)
     {
         ArgumentNullException.ThrowIfNull(task);
-        _tasks.Enqueue(task);
+        lock (_tasks) _tasks.Enqueue(task);
     }
 
     /// <summary>
@@ -49,180 +50,65 @@ public class Waterfall
     public void AddTask(Action<TaskCallback> task)
     {
         ArgumentNullException.ThrowIfNull(task);
-        _tasks.Enqueue(cb => task(new TaskCallback(cb)));
+        AddTask((Action<Exception> cb) => task(new TaskCallback(cb)));
     }
 
-    /// <summary>
-    /// Starts executing all queued tasks sequentially.
-    /// </summary>
-    public void Start(Action<Exception> callback)
-    {
-        ArgumentNullException.ThrowIfNull(callback);
+    public void Start(Action<Exception> callback) => Start(callback, CancellationToken.None);
 
-        if (_tasks.Count == 0)
-        {
-            callback(null!);
-            return;
-        }
-
-        ExecuteNext(callback, CancellationToken.None);
-    }
-
-    /// <summary>
-    /// Starts executing all queued tasks sequentially with cancellation support.
-    /// </summary>
     public void Start(Action<Exception> callback, CancellationToken ct)
+        => CallbackFlow.Start(RunAsync, callback, ct);
+
+    /// <summary>Number of queued steps, excluding the current attempt.</summary>
+    public int RemainingCount
     {
-        ArgumentNullException.ThrowIfNull(callback);
-
-        if (ct.IsCancellationRequested)
-        {
-            callback(new OperationCanceledException(ct));
-            return;
-        }
-
-        if (_tasks.Count == 0)
-        {
-            callback(null!);
-            return;
-        }
-
-        ExecuteNext(callback, ct);
+        get { lock (_tasks) return _tasks.Count; }
     }
 
-    /// <summary>
-    /// Runs the waterfall and returns a <see cref="Task"/> that completes when all
-    /// tasks finish, or faults on the first error.
-    /// </summary>
     public async Task RunAsync(CancellationToken ct = default)
     {
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ct.ThrowIfCancellationRequested();
+        var timeout = _options.TimeoutPerTask;
+        int retries = _options.MaxRetriesPerTask;
+        if (retries < 0)
+            throw new ArgumentOutOfRangeException(nameof(WaterfallOptions.MaxRetriesPerTask));
+        if (timeout is { } duration && duration != Timeout.InfiniteTimeSpan &&
+            (duration <= TimeSpan.Zero || duration.TotalMilliseconds > uint.MaxValue - 1))
+            throw new ArgumentOutOfRangeException(nameof(WaterfallOptions.TimeoutPerTask));
 
-        if (ct.IsCancellationRequested)
-            throw new OperationCanceledException(ct);
-
-        Start(ex =>
-        {
-            if (ex is OperationCanceledException oce)
-                tcs.TrySetCanceled(oce.CancellationToken);
-            else if (ex != null)
-                tcs.TrySetException(ex);
-            else
-                tcs.TrySetResult();
-        }, ct);
+        if (Interlocked.Exchange(ref _running, 1) != 0)
+            throw new InvalidOperationException("This waterfall is already running.");
 
         try
         {
-            await tcs.Task;
-        }
-        catch (TaskCanceledException)
-        {
-            throw new OperationCanceledException(ct);
-        }
-    }
-
-    /// <summary>
-    /// Returns the number of tasks remaining in the queue (including the currently executing task).
-    /// </summary>
-    public int RemainingCount => _tasks.Count;
-
-    private void ExecuteNext(Action<Exception> finalCallback, CancellationToken ct)
-    {
-        if (ct.IsCancellationRequested)
-        {
-            finalCallback(new OperationCanceledException(ct));
-            return;
-        }
-
-        var task = _tasks.Dequeue();
-        var retriesLeft = _options.MaxRetriesPerTask;
-
-        // Schedule on Task.Run to avoid stack overflow when callbacks complete synchronously.
-        Task.Run(() =>
-        {
-            ExecuteWithRetry(task, retriesLeft, finalCallback, ct);
-        }, ct);
-    }
-
-    private void ExecuteWithRetry(
-        Action<Action<Exception>> task, int retriesLeft,
-        Action<Exception> finalCallback, CancellationToken ct)
-    {
-        if (ct.IsCancellationRequested)
-        {
-            finalCallback(new OperationCanceledException(ct));
-            return;
-        }
-
-        var completed = false;
-        Exception? capturedError = null;
-        var lockObj = new object();
-
-        // Set up timeout if configured
-        Timer? timeoutTimer = null;
-        if (_options.TimeoutPerTask.HasValue)
-        {
-            timeoutTimer = new Timer(_ =>
+            while (true)
             {
-                lock (lockObj)
+                Action<Action<Exception>> step;
+                lock (_tasks)
                 {
-                    if (!completed)
+                    ct.ThrowIfCancellationRequested();
+                    if (_tasks.Count == 0) return;
+                    step = _tasks.Dequeue();
+                }
+
+                for (int attempt = 0; ; attempt++)
+                {
+                    try
                     {
-                        completed = true;
-                        capturedError = new TimeoutException(
-                            $"Task timed out after {_options.TimeoutPerTask.Value.TotalSeconds:F1}s.");
-                        finalCallback(capturedError);
+                        await CallbackFlow.InvokeAsync(step, ct, timeout).ConfigureAwait(false);
+                        break;
+                    }
+                    catch (Exception ex) when (attempt < retries &&
+                        ex is not (OperationCanceledException or TimeoutException))
+                    {
+                        // Only retry an explicitly failed attempt. Its callbacks are now inert.
+                        ct.ThrowIfCancellationRequested();
                     }
                 }
-            }, null, _options.TimeoutPerTask.Value, Timeout.InfiniteTimeSpan);
-        }
-
-        try
-        {
-            task(ex =>
-            {
-                lock (lockObj)
-                {
-                    if (completed) return;
-                    completed = true;
-                    timeoutTimer?.Dispose();
-
-                    if (ex != null)
-                    {
-                        if (retriesLeft > 0)
-                        {
-                            // Retry: decrement counter and re-execute
-                            ExecuteWithRetry(task, retriesLeft - 1, finalCallback, ct);
-                        }
-                        else
-                        {
-                            finalCallback(ex);
-                        }
-                    }
-                    else
-                    {
-                        // Success: proceed to next task or finish
-                        if (_tasks.Count == 0)
-                            finalCallback(null!);
-                        else
-                            ExecuteNext(finalCallback, ct);
-                    }
-                }
-            });
-        }
-        catch (Exception ex)
-        {
-            lock (lockObj)
-            {
-                if (completed) return;
-                completed = true;
-                timeoutTimer?.Dispose();
-
-                if (retriesLeft > 0)
-                    ExecuteWithRetry(task, retriesLeft - 1, finalCallback, ct);
-                else
-                    finalCallback(ex);
             }
+        }
+        finally
+        {
+            Volatile.Write(ref _running, 0);
         }
     }
 }

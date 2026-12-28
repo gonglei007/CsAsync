@@ -20,86 +20,16 @@ public class Whilst
         _fn = fn ?? throw new ArgumentNullException(nameof(fn));
     }
 
-    /// <summary>
-    /// Starts the loop.
-    /// </summary>
-    public void Start(Action<Exception> callback)
-    {
-        ArgumentNullException.ThrowIfNull(callback);
-        ExecuteLoop(callback, CancellationToken.None);
-    }
+    /// <summary>Legacy constructor that starts the loop immediately.</summary>
+    [Obsolete("Use Start(callback) or RunAsync() instead.")]
+    public Whilst(Func<bool> test, Action<Action<Exception>> fn, Action<Exception> callback)
+        : this(test, fn) => Start(callback);
 
-    /// <summary>
-    /// Starts the loop with cancellation support.
-    /// </summary>
+    public void Start(Action<Exception> callback) => Start(callback, CancellationToken.None);
+
     public void Start(Action<Exception> callback, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(callback);
+        => CallbackFlow.Start(RunAsync, callback, ct);
 
-        if (ct.IsCancellationRequested)
-        {
-            callback(new OperationCanceledException(ct));
-            return;
-        }
-
-        ExecuteLoop(callback, ct);
-    }
-
-    /// <summary>
-    /// Runs the loop and returns a <see cref="Task"/> that completes when the
-    /// condition becomes false or an error occurs.
-    /// </summary>
-    public async Task RunAsync(CancellationToken ct = default)
-    {
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        if (ct.IsCancellationRequested)
-            throw new OperationCanceledException(ct);
-
-        Start(ex =>
-        {
-            if (ex is OperationCanceledException oce)
-                tcs.TrySetCanceled(oce.CancellationToken);
-            else if (ex != null)
-                tcs.TrySetException(ex);
-            else
-                tcs.TrySetResult();
-        }, ct);
-
-        try
-        {
-            await tcs.Task;
-        }
-        catch (TaskCanceledException)
-        {
-            throw new OperationCanceledException(ct);
-        }
-    }
-
-    private void ExecuteLoop(Action<Exception> callback, CancellationToken ct)
-    {
-        if (ct.IsCancellationRequested)
-        {
-            callback(new OperationCanceledException(ct));
-            return;
-        }
-
-        if (!_test())
-        {
-            callback(null!);
-            return;
-        }
-
-        // Schedule on Task.Run to prevent stack overflow from synchronous callbacks.
-        Task.Run(() =>
-        {
-            _fn(ex =>
-            {
-                if (ex != null)
-                    callback(ex);
-                else
-                    ExecuteLoop(callback, ct);
-            });
-        }, ct);
-    }
+    public Task RunAsync(CancellationToken ct = default)
+        => CallbackFlow.LoopAsync(_test, _fn, runFirst: false, ct);
 }

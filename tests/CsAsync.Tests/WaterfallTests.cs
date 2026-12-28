@@ -115,24 +115,17 @@ public class WaterfallTests
     }
 
     [Fact]
-    public void Start_CallbackStyle_ExecutesAndCallsCallback()
+    public async Task Start_CallbackStyle_ExecutesAndCallsCallback()
     {
         var results = new List<int>();
         var waterfall = new Waterfall();
-        var callbackCalled = false;
+        var finished = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         waterfall.AddTask((Action<Exception> cb) => { results.Add(1); cb(null!); });
         waterfall.AddTask((Action<Exception> cb) => { results.Add(2); cb(null!); });
 
-        waterfall.Start(ex =>
-        {
-            callbackCalled = true;
-            Assert.Null(ex);
-        });
-
-        // Give async tasks time to complete
-        Thread.Sleep(200);
-        Assert.True(callbackCalled);
+        waterfall.Start(error => finished.SetResult(error));
+        Assert.Null(await finished.Task.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.Equal([1, 2], results);
     }
 

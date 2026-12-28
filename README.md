@@ -12,10 +12,10 @@ Nested async callbacks quickly become unreadable — especially in game developm
 
 | Primitive | Game Use Case |
 |---|---|
-| `Waterfall` | **Game initialization** — load config → preload assets → init subsystems → show main menu, each step waiting for the previous. **Cutscene sequences** — play dialogue → wait for input → trigger animation → advance story, with built-in timeout to skip. |
-| `Waterfall` + retry | **Matchmaking / login** — retry failed server connections up to N times before giving up. |
+| `Waterfall` | **Game initialization** — load config → preload assets → init subsystems → show main menu, each step waiting for the previous. **Cutscene sequences** — play dialogue → wait for input → trigger animation → advance story, with a timeout to stop a stalled sequence. |
+| `Waterfall` + retry | **Configuration fetch** — bound retries for an idempotent read. |
 | `Whilst` | **Turn-based game loop** — continue processing turns while game is not over. **AI patrol** — execute patrol route while enemy is alive. |
-| `DoWhilst` | **Login flow** — attempt login at least once, retry while credentials fail. **Loading retry** — attempt to load asset, retry on failure until success or max count. |
+| `DoWhilst` | **Loading retry** — attempt to load asset, retry on failure until success or max count. |
 | `Each<T>` | **Batch asset loading** — iterate over an asset list, loading each texture/model sequentially with progress reporting. **Entity initialization** — spawn a list of NPCs one by one to avoid frame spikes. |
 | `Parallel` | **Concurrent asset preloading** — load textures, audio, and config in parallel with a concurrency cap to control memory/IO. **Multiplayer ready-check** — wait for all players to signal ready simultaneously. |
 
@@ -30,9 +30,13 @@ Nested async callbacks quickly become unreadable — especially in game developm
 
 ## Installation
 
+This source tree targets `net9.0`. From a .NET 9 project, reference the checkout and add `using CsAsync;`. The examples use the API in this repository.
+
 ```bash
-dotnet add package CsAsync
+dotnet add reference ../CsAsync/src/CsAsync/CsAsync.csproj
 ```
+
+For released builds, use `dotnet add package CsAsync` after checking that the selected version includes the APIs you need.
 
 ## API Overview
 
@@ -48,9 +52,17 @@ All classes support both **callback-style** (`Start`) and **Task-based** (`RunAs
 
 ---
 
+## Completion, cancellation and timeout
+
+- The existing `Action<Exception>` signature accepts `done(null!)` on success and an exception on failure. Each attempt accepts its first completion only. Duplicate or late signals and synchronous throws after completion cannot advance the flow again. The final callback runs once.
+- Pre-cancellation skips all steps. Cancellation also ends a wait for a missing callback. `RunAsync` is canceled and `Start` receives an `OperationCanceledException`. Cancellation and timeout end the wait. The caller remains responsible for stopping in-flight I/O and cleaning up side effects.
+- Step bodies run on the thread pool. Final callbacks have no main-thread guarantee. Keep predicates, enumeration and result adapters short. Avoid `async void` delegates and pass asynchronous failures to the callback explicitly.
+- `Waterfall` consumes its queue. `RemainingCount` excludes the active step. You can run the remaining steps after a failure or cancellation. Overlapping runs on one instance fail with `InvalidOperationException`.
+- `TimeoutPerTask` applies separately to each attempt. Use a positive duration, or disable it with `null` or `Timeout.InfiniteTimeSpan`. `MaxRetriesPerTask` counts extra attempts (default 0). Cancellation and timeout are terminal. Only retry ordinary failures of operations safe to repeat. Avoid replaying logins or payments.
+
 ## Waterfall
 
-Executes tasks sequentially. Each task must invoke its callback to proceed to the next. Stops on first error.
+Executes tasks sequentially. Each task must invoke its callback to proceed to the next. Stops on the first error by default.
 
 ### Task-based API (recommended)
 
@@ -59,12 +71,14 @@ var waterfall = new Waterfall();
 
 waterfall.AddTask(cb =>
 {
-    DoRequest1(() => cb(null));
+    Console.WriteLine("1");
+    cb(null!);
 });
 
 waterfall.AddTask(cb =>
 {
-    DoRequest2(() => cb(null));
+    Console.WriteLine("2");
+    cb(null!);
 });
 
 await waterfall.RunAsync();
@@ -80,9 +94,10 @@ var options = new WaterfallOptions
 };
 
 var waterfall = new Waterfall(options);
+int attempts = 0;
 waterfall.AddTask(cb =>
 {
-    DoRequest(() => cb(null));
+    cb(++attempts == 1 ? new IOException() : null!);
 });
 
 using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(1));
@@ -93,8 +108,8 @@ await waterfall.RunAsync(cts.Token);
 
 ```csharp
 var waterfall = new Waterfall();
-waterfall.AddTask(cb => { /* task 1 */ cb(null); });
-waterfall.AddTask(cb => { /* task 2 */ cb(null); });
+waterfall.AddTask(cb => { /* task 1 */ cb(null!); });
+waterfall.AddTask(cb => { /* task 2 */ cb(null!); });
 
 waterfall.Start(ex =>
 {
@@ -119,7 +134,7 @@ var whilst = new Whilst(
     {
         Console.WriteLine($"Iteration {count}");
         count++;
-        cb(null);
+        cb(null!);
     });
 
 await whilst.RunAsync();
@@ -139,7 +154,7 @@ var doWhilst = new DoWhilst(
     {
         Console.WriteLine($"Count: {count}");
         count++;
-        cb(null);
+        cb(null!);
     });
 
 await doWhilst.RunAsync();
@@ -156,7 +171,7 @@ var items = new[] { "a", "b", "c" };
 var each = new Each<string>(items, (item, cb) =>
 {
     Console.WriteLine($"Processing: {item}");
-    cb(null);
+    cb(null!);
 });
 
 await each.RunAsync();
@@ -169,7 +184,7 @@ using var cts = new CancellationTokenSource();
 var each = new Each<int>(Enumerable.Range(1, 100), (item, cb) =>
 {
     if (item > 10) cts.Cancel();
-    cb(null);
+    cb(null!);
 });
 
 await each.RunAsync(cts.Token); // throws OperationCanceledException
@@ -179,41 +194,54 @@ await each.RunAsync(cts.Token); // throws OperationCanceledException
 
 ## Parallel
 
-Executes multiple tasks concurrently. Fails on the first error.
+Each run snapshots the task list. Later additions apply to subsequent runs. `MaxConcurrency` is a per-run limit on pending callbacks. Zero means unlimited and negative values are invalid. `Start` returns without waiting for a slot. The first failure stops further scheduling and releases waits for outstanding callbacks.
 
 ```csharp
-var parallel = new Parallel();
+var options = new CsAsync.ParallelOptions { MaxConcurrency = 2 };
+var batch = new CsAsync.Parallel(options);
+foreach (var item in new[] { "textures", "audio", "config" })
+    batch.AddTask(done => { Console.WriteLine(item); done(null!); });
 
-parallel.AddTask(cb => { DoRequest1(() => cb(null)); });
-parallel.AddTask(cb => { DoRequest2(() => cb(null)); });
-parallel.AddTask(cb => { DoRequest3(() => cb(null)); });
-
-await parallel.RunAsync();
+await batch.RunAsync();
 ```
 
-Concurrency limiting:
+### Results in input order
+
+Use `CollectAsync<T>` for tasks that return values directly. The callback takes an error followed by a value. Results follow input order even if completion order differs. Empty input returns an empty array. Errors and cancellation never return partial results.
 
 ```csharp
-var options = new ParallelOptions { MaxConcurrency = 3 };
-var parallel = new Parallel(options);
+var results = await CsAsync.Parallel.CollectAsync<int>([
+    done => done(null, 42),
+    done => done(null, 7)
+], new CsAsync.ParallelOptions { MaxConcurrency = 2 });
+// [42, 7]
+```
 
-for (int i = 0; i < 100; i++)
+For existing no-value tasks, `RunAndCollectAsync<T>` creates one adapter per task in registration order. On success the adapter receives `null` and must call `publish` before returning. The first published value wins. Missing values or null adapters raise `InvalidOperationException`. Task errors bypass adapters.
+
+```csharp
+var batch = new CsAsync.Parallel();
+var counts = new int[2];
+batch.AddTask(done => { counts[0] = 10; done(null!); });
+batch.AddTask(done => { counts[1] = 20; done(null!); });
+int next = 0;
+var results = await batch.RunAndCollectAsync<int>(publish =>
 {
-    parallel.AddTask(cb => { ProcessItem(i, () => cb(null)); });
-}
-
-await parallel.RunAsync(); // At most 3 tasks run concurrently
+    int index = next++;
+    return _ => publish(counts[index]);
+});
+// [10, 20]
 ```
 
----
+## Compatibility and verification
 
-## Migration from v1.x
+`Waterfall.AddTask(Action<TaskCallback>)` and `DoCallback(null)` remain available. The legacy three-argument constructors for `Whilst` and non-generic `Each` start immediately. Avoid calling `Start` again. Prefer `Each<T>` and explicit `Start(callback, ct)` or `RunAsync(ct)` for new code.
 
-- `Whilst` constructor no longer takes the callback — use `Start(callback)` or `RunAsync()` instead.
-- `Each<T>` is now generic. The non-generic `Each` is available with `[Obsolete]` for backward compatibility.
-- `Waterfall.AddTask` now accepts `Action<Action<Exception>>` directly. The `TaskCallback` overload is deprecated.
-- All classes now support `CancellationToken` via `Start(callback, ct)` and `RunAsync(ct)`.
-- `DoWhilst` and `Parallel` are newly added.
+Run the regression suite from the repository root.
+
+```bash
+dotnet test CsAsync.sln -c Release
+```
 
 ## License
 
