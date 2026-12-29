@@ -82,12 +82,23 @@ catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequest
 
 ### GGFramework Demo
 
-[GGFramework-Demo](https://github.com/gonglei007/GGFramework-Demo) 直接安装 `com.gonglei.csasync`，[锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/4af05c33f7fc07c2c1237366a93ed3c8f72487b9/unity_project/Packages/packages-lock.json)固定到 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)（[ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)）。这项集成可选。GGClient 负责启动流程和大厅交接，CsAsync 为大厅预加载、商店图标、页面加载和场景切换限流，专用启动示例还用它串行执行初始化任务。移除包后，串行启动按钮和 CsAsync 编排面板自动隐藏，常规离线和联机入口仍可用。
+[GGFramework-Demo](https://github.com/gonglei007/GGFramework-Demo) 直接安装 `com.gonglei.csasync`，[锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/e34e735d4865d585f87482974d6fd1e5d5986435/unity_project/Packages/packages-lock.json)固定到 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)（[ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)）。这项集成可选。GGClient 负责启动流程和大厅交接，专用启动示例用 CsAsync 串行执行初始化任务。[异步任务监控](#异步任务监控)展示 Demo 如何在批次间分配资源读取名额。移除包后，串行启动按钮和 CsAsync 编排面板自动隐藏，常规离线和联机入口仍可用。
 
 1. 在 Unity 中打开 `unity_project`，选择 **GGFramework → Demo → Play Showcase**。点击 **Start offline + CsAsync · serial tasks**，依次读取配置、校验初始金币、生成大厅摘要。
 2. 在 **CsAsync 编排** 面板点击 **暂留首批回调**，等到 **2/4** 再从主页切到背包。旧页忽略 2 个迟到结果，另 2 项不再启动。新页按输入顺序交付 4 项结果，只在主线程更新一次 UI。[体验步骤](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/client-startup-showcase.md#csasync-异步编排)
 
 [Demo 70c0c9a 的 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52277331504/attempts/2) 在 Unity 6000.7.0f1 上通过 **11/11 个桌面阶段**。Editor 和 Windows Player 启动与运行期各 **97/97**，其中 [CsAsync 各 6/6](https://github.com/gonglei007/GGFramework-Demo/blob/b2db7749e5cfdebf2f2dcd21a703b910ff81ff77/documents/showcase-verification.md#70c0c9a-远端验收)。Android ARM64 IL2CPP 开发包构建和签名检查通过，未运行真机。
+
+#### 异步任务监控
+
+选择 **GGFramework → Demo → Play Showcase**，离线或联机进入大厅，打开 **[异步任务监控](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/client-startup-showcase.md#异步任务监控)**。移除 CsAsync 后仍可使用这个面板。
+
+1. 点 **演练并发竞争**，等三个批次都出现后点 **放行一项**。关键切场先于普通页面获得空位，其他后台图标读取继续执行。
+2. 在排队的页面批次上点 **取消本批**，再点 **全部放行**，观察其余两批完成。另点 **演练 3 秒超时**，保持暂留，在历史记录中查看超时结果。
+
+[Demo 的资源预算](https://github.com/gonglei007/GGFramework-Demo/blob/e34e735d4865d585f87482974d6fd1e5d5986435/unity_project/Assets/FrameworkShowcase/BatchBudget.cs)让大厅预加载、切场、页面和商店图标共享 **4 个名额**，每批上限可为 1、2 或 4。大厅预加载和切场优先级为关键，示例页面为普通，商店图标为后台。同级按申请顺序执行。[LimitedBatch](https://github.com/gonglei007/GGFramework-Demo/blob/e34e735d4865d585f87482974d6fd1e5d5986435/unity_project/Assets/FrameworkShowcase/LimitedBatch.cs) 有包时调用 CsAsync，无包时回退到 Unity 协程。默认 60 秒超时包含排队和暂留时间。取消会撤销排队项并忽略迟到回调，已发出的 Unity 读取结束后才归还名额。
+
+[Demo e34e735 的 GitHub Actions 第 2 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52512691365/attempts/2)带包通过 **11/11** 个桌面阶段，无包通过 **6/6**。Editor 和 Windows Player 的启动与运行期带包各 **136/136**，协程各 **130/130**。四份报告的[任务管理断言](https://github.com/gonglei007/GGFramework-Demo/blob/ae276be642656d422e6a85f956dfc37b4954e959/documents/showcase-verification.md#e34e735-任务管理断言)均为 **15/15**。每次压力测试执行 32 轮，每轮 3 批、每批 5 项，共 480 次模拟读取。全局并发峰值为 4，每轮结束时活动批次、占用和等待均归零。
 
 #### 大厅资源预加载
 
