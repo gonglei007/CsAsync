@@ -82,7 +82,7 @@ catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequest
 
 ### GGFramework Demo
 
-[GGFramework-Demo](https://github.com/gonglei007/GGFramework-Demo) 直接安装 `com.gonglei.csasync`，[锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/70c0c9a92bdc5985938bddecbef84650eb84819b/unity_project/Packages/packages-lock.json)固定到 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)（[ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)）。这项集成可选。GGClient 负责启动流程和大厅交接，CsAsync 为大厅预加载和页面加载限流，专用启动示例还用它串行执行初始化任务。移除包后，串行启动按钮和 CsAsync 编排面板自动隐藏，常规离线和联机入口仍可用。
+[GGFramework-Demo](https://github.com/gonglei007/GGFramework-Demo) 直接安装 `com.gonglei.csasync`，[锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/4af05c33f7fc07c2c1237366a93ed3c8f72487b9/unity_project/Packages/packages-lock.json)固定到 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)（[ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)）。这项集成可选。GGClient 负责启动流程和大厅交接，CsAsync 为大厅预加载、商店图标、页面加载和场景切换限流，专用启动示例还用它串行执行初始化任务。移除包后，串行启动按钮和 CsAsync 编排面板自动隐藏，常规离线和联机入口仍可用。
 
 1. 在 Unity 中打开 `unity_project`，选择 **GGFramework → Demo → Play Showcase**。点击 **Start offline + CsAsync · serial tasks**，依次读取配置、校验初始金币、生成大厅摘要。
 2. 在 **CsAsync 编排** 面板点击 **暂留首批回调**，等到 **2/4** 再从主页切到背包。旧页忽略 2 个迟到结果，另 2 项不再启动。新页按输入顺序交付 4 项结果，只在主线程更新一次 UI。[体验步骤](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/client-startup-showcase.md#csasync-异步编排)
@@ -96,6 +96,20 @@ catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequest
 [Demo 宿主](https://github.com/gonglei007/GGFramework-Demo/blob/20627fe603f0b3ea4e7aaec9f2c41bd807a00e57/unity_project/Assets/FrameworkShowcase/LobbyPreload.cs)用 CsAsync 限制并发读取数，移除 `com.gonglei.csasync` 后自动切换到 Unity 协程，两条路径都可选 1、2、4 档。每次启动由 GGResource Groups 独立持有运行时副本。失败或取消时 GGClient 释放本次资源。只有当前尝试成功后，大厅才能领取一次交接，复用资源直到会话结束。
 
 [Demo 20627fe 的 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52442267715/attempts/3)带包通过 **11/11** 个阶段，无包通过 **6/6** 个阶段。Editor 和 Windows Player 的启动与运行期检查带包各 **109/109**，协程各 **103/103**，四份报告均含[预加载 12/12](https://github.com/gonglei007/GGFramework-Demo/blob/fe0f5c6d4b35b73b38204223d6f10bdd31d2814f/documents/showcase-verification.md#20627fe-预加载断言)。相差的 6 项只验证 CsAsync 专用示例。
+
+#### 场景切换与回滚
+
+选择 **GGFramework → Demo → Play Showcase**，离线或联机进入大厅，打开 **客户端运行期**。[切场体验步骤](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/client-startup-showcase.md#场景资源预加载)
+
+1. 选并发 **1**，点 **进入训练场**，再点 **模拟切场失败**。候选场景缺少必要图标，训练场仍可用。
+2. 选并发 **2**，勾选 **暂留 2/5**，点 **进入补给站**。此时已交付 2 项、加载中 2 项、排队 1 项。点 **取消切换**，保留训练场。
+3. 改选并发 **4**，勾选 **缺少装饰**，再进补给站。星标缺失时仍能交接其余 4 项资源。
+
+[共享调度层](https://github.com/gonglei007/GGFramework-Demo/blob/4af05c33f7fc07c2c1237366a93ed3c8f72487b9/unity_project/Assets/FrameworkShowcase/LimitedBatch.cs)优先使用 CsAsync，移除包后自动改用 Unity 协程，两条路径都支持并发 1、2、4。[Demo 加载器](https://github.com/gonglei007/GGFramework-Demo/blob/4af05c33f7fc07c2c1237366a93ed3c8f72487b9/unity_project/Assets/FrameworkShowcase/FrameworkShowcase.RoomLoad.cs)将 GGResource Groups 句柄登记到候选场景的 `FlowStage.Context`。GGClient 的 ClientFlow 提交新场景后才释放旧场景。失败或取消只归还候选句柄，迟到回调无法改写当前场景。
+
+[Demo 4af05c3 的 GitHub Actions 第 3 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52465221726/attempts/3)带包通过 **11/11** 个桌面阶段，无包通过 **6/6**。Editor 和 Windows Player 的启动与运行期检查带包各 **121/121**，协程各 **115/115**，四份报告均含[切场 12/12](https://github.com/gonglei007/GGFramework-Demo/blob/2d6d6a3b4024832648b5b905becff62a3ef80b3a/documents/showcase-verification.md#4af05c3-切场断言)。
+
+[7225af4 时序修复独立复测](https://github.com/gonglei007/GGFramework-Demo/blob/2d6d6a3b4024832648b5b905becff62a3ef80b3a/documents/showcase-verification.md#7225af4-时序修复独立复测)只引入切场修复。启用暂留时，首批任务占满并发名额后才交付缓存结果，正常切场没有新增等待。带包 Editor 1 轮、Windows Player 连续 6 轮，每轮 **121/121**。协程 Editor 1 轮、Windows Player 连续 3 轮，每轮 **115/115**。本地 11 轮切场均为 **12/12**。
 
 #### 商店图标批次
 
