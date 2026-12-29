@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="535" viewBox="0 0 960 535" role="img" aria-labelledby="title desc" xml:lang="zh-CN" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title id="title">如何选择异步流程</title>
+<desc id="desc">依次执行不同步骤、遍历集合、循环前后判断，以及并发上限为 2 的执行示例。</desc>
+<rect x="1" y="1" width="958" height="533" rx="18" fill="#fff" stroke="#d7e1ee"/>
+<path d="M1 76V19Q1 1 19 1H941Q959 1 959 19V76Z" fill="#14284a" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M33 39h9q6 0 10-7t10-7h12M42 39q6 0 10 7t10 7h12" fill="none" stroke="#80c1ff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="27" y="33" width="12" height="12" rx="6" fill="#fff" stroke="none"/>
+<rect x="68" y="19" width="12" height="12" rx="6" fill="#5de6c3" stroke="none"/>
+<rect x="68" y="47" width="12" height="12" rx="6" fill="#ffba96" stroke="none"/>
+<text x="103" y="49" font-size="29" fill="#fff" font-weight="700" text-anchor="start">如何选择异步流程</text>
+<text x="927" y="46" font-size="19" fill="#bcceed" font-weight="600" text-anchor="end" font-family="Consolas, Menlo, monospace">CsAsync</text>
+<path d="M30 158H930" fill="none" stroke="#d7e1ee" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M30 240H930" fill="none" stroke="#d7e1ee" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M30 322H930" fill="none" stroke="#d7e1ee" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M30 404H930" fill="none" stroke="#d7e1ee" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="32" y="114" font-size="24" fill="#14284a" font-weight="700" text-anchor="start" font-family="Consolas, Menlo, monospace">Waterfall</text>
+<text x="32" y="140" font-size="18" fill="#445a76" font-weight="400" text-anchor="start">依次执行不同步骤</text>
+<rect x="310" y="95" width="176" height="44" rx="9" fill="#e9efff" stroke="none"/>
+<text x="398" y="124" font-size="20" fill="#2952c7" font-weight="600" text-anchor="middle">读取配置</text>
+<path d="M493 117H520" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M515 111l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="530" y="95" width="176" height="44" rx="9" fill="#e9efff" stroke="none"/>
+<text x="618" y="124" font-size="20" fill="#2952c7" font-weight="600" text-anchor="middle">校验金币</text>
+<path d="M713 117H740" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M735 111l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="750" y="95" width="176" height="44" rx="9" fill="#e9efff" stroke="none"/>
+<text x="838" y="124" font-size="20" fill="#2952c7" font-weight="600" text-anchor="middle">进入大厅</text>
+<text x="32" y="196" font-size="24" fill="#14284a" font-weight="700" text-anchor="start" font-family="Consolas, Menlo, monospace">Each&lt;T&gt;</text>
+<text x="32" y="222" font-size="18" fill="#445a76" font-weight="400" text-anchor="start">逐项执行相同操作</text>
+<rect x="310" y="177" width="176" height="44" rx="9" fill="#d9f6ed" stroke="none"/>
+<text x="398" y="206" font-size="20" fill="#007468" font-weight="600" text-anchor="middle">加载 A</text>
+<path d="M493 199H520" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M515 193l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="530" y="177" width="176" height="44" rx="9" fill="#d9f6ed" stroke="none"/>
+<text x="618" y="206" font-size="20" fill="#007468" font-weight="600" text-anchor="middle">加载 B</text>
+<path d="M713 199H740" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M735 193l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="750" y="177" width="176" height="44" rx="9" fill="#d9f6ed" stroke="none"/>
+<text x="838" y="206" font-size="20" fill="#007468" font-weight="600" text-anchor="middle">加载 C</text>
+<text x="32" y="278" font-size="24" fill="#14284a" font-weight="700" text-anchor="start" font-family="Consolas, Menlo, monospace">Whilst</text>
+<text x="32" y="304" font-size="18" fill="#445a76" font-weight="400" text-anchor="start">每轮执行前判断</text>
+<rect x="310" y="259" width="176" height="44" rx="9" fill="#f0eaff" stroke="none"/>
+<text x="398" y="288" font-size="20" fill="#6841ba" font-weight="600" text-anchor="middle">判断条件</text>
+<path d="M493 281H520" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M515 275l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="530" y="259" width="176" height="44" rx="9" fill="#f0eaff" stroke="none"/>
+<text x="618" y="288" font-size="20" fill="#6841ba" font-weight="600" text-anchor="middle">条件为假</text>
+<path d="M713 281H740" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M735 275l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="750" y="259" width="176" height="44" rx="9" fill="#edf2f8" stroke="none"/>
+<text x="838" y="288" font-size="20" fill="#445a76" font-weight="600" text-anchor="middle">执行 0 次</text>
+<text x="32" y="360" font-size="24" fill="#14284a" font-weight="700" text-anchor="start" font-family="Consolas, Menlo, monospace">DoWhilst</text>
+<text x="32" y="386" font-size="18" fill="#445a76" font-weight="400" text-anchor="start">先执行一次再判断</text>
+<rect x="310" y="341" width="176" height="44" rx="9" fill="#e9efff" stroke="none"/>
+<text x="398" y="370" font-size="20" fill="#2952c7" font-weight="600" text-anchor="middle">执行任务</text>
+<path d="M493 363H520" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M515 357l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="530" y="341" width="176" height="44" rx="9" fill="#f0eaff" stroke="none"/>
+<text x="618" y="370" font-size="20" fill="#6841ba" font-weight="600" text-anchor="middle">判断条件</text>
+<path d="M713 363H740" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M735 357l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="750" y="341" width="176" height="44" rx="9" fill="#edf2f8" stroke="none"/>
+<text x="838" y="370" font-size="20" fill="#445a76" font-weight="600" text-anchor="middle">为假 → 共 1 次</text>
+<text x="32" y="464" font-size="24" fill="#14284a" font-weight="700" text-anchor="start" font-family="Consolas, Menlo, monospace">Parallel</text>
+<text x="32" y="490" font-size="18" fill="#445a76" font-weight="400" text-anchor="start">本例并发上限为 2</text>
+<rect x="310" y="430" width="272" height="34" rx="9" fill="#e9efff" stroke="none"/>
+<text x="446" y="454" font-size="20" fill="#2952c7" font-weight="600" text-anchor="middle">A</text>
+<rect x="310" y="472" width="99" height="34" rx="9" fill="#d9f6ed" stroke="none"/>
+<text x="359.5" y="496" font-size="20" fill="#007468" font-weight="600" text-anchor="middle">B</text>
+<path d="M418 489H450" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M445 483l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="462" y="472" width="120" height="34" rx="9" fill="#d9f6ed" stroke="none"/>
+<text x="522" y="496" font-size="20" fill="#007468" font-weight="600" text-anchor="middle">C</text>
+<path d="M592 447h14v42h-14" fill="none" stroke="#798da7" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M606 468H648" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M643 462l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="790" y="452" font-size="21" fill="#2952c7" font-weight="700" text-anchor="middle">CollectAsync</text>
+<text x="790" y="485" font-size="20" fill="#14284a" font-weight="500" text-anchor="middle">按输入顺序  [A, B, C]</text>
+</svg>

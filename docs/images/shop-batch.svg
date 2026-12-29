@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="474" viewBox="0 0 960 474" role="img" aria-labelledby="title desc" xml:lang="en" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title id="title">Eight icons, two loading slots</title>
+<desc id="desc">Cancel with two held, two loading and four queued. Release held icons, ignore late results and skip pending work.</desc>
+<rect x="1" y="1" width="958" height="472" rx="18" fill="#fff" stroke="#d7e1ee"/>
+<path d="M1 76V19Q1 1 19 1H941Q959 1 959 19V76Z" fill="#14284a" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M33 39h9q6 0 10-7t10-7h12M42 39q6 0 10 7t10 7h12" fill="none" stroke="#80c1ff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="27" y="33" width="12" height="12" rx="6" fill="#fff" stroke="none"/>
+<rect x="68" y="19" width="12" height="12" rx="6" fill="#5de6c3" stroke="none"/>
+<rect x="68" y="47" width="12" height="12" rx="6" fill="#ffba96" stroke="none"/>
+<text x="103" y="49" font-size="29" fill="#fff" font-weight="700" text-anchor="start">Eight icons, two loading slots</text>
+<text x="927" y="46" font-size="19" fill="#bcceed" font-weight="600" text-anchor="end" font-family="Consolas, Menlo, monospace">GGFramework Demo</text>
+<rect x="596" y="98" width="18" height="18" rx="5" fill="#edf2f8" stroke="#445a76"/>
+<text x="624" y="114" font-size="19" fill="#445a76" font-weight="600" text-anchor="start">Queued</text>
+<rect x="417" y="98" width="18" height="18" rx="5" fill="#e9efff" stroke="#2952c7"/>
+<text x="445" y="114" font-size="19" fill="#2952c7" font-weight="600" text-anchor="start">Loading</text>
+<rect x="238" y="98" width="18" height="18" rx="5" fill="#d9f6ed" stroke="#007468"/>
+<text x="266" y="114" font-size="19" fill="#007468" font-weight="600" text-anchor="start">Held</text>
+<text x="31" y="166" font-size="22" fill="#14284a" font-weight="700" text-anchor="start">First pair</text>
+<text x="31" y="192" font-size="18" fill="#445a76" font-weight="400" text-anchor="start">0 held · 2 loading</text>
+<rect x="232" y="137" width="76" height="64" rx="10" fill="#e9efff" stroke="none"/>
+<g transform="translate(270 169)">
+<path d="M-6-14h12m-10 0v8l-8 12q-3 8 5 8h14q8 0 5-8L4-6v-8M-8 2h16M-4 8h2" fill="none" stroke="#2952c7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M253 194h34" fill="none" stroke="#2952c7" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="320" y="137" width="76" height="64" rx="10" fill="#e9efff" stroke="none"/>
+<g transform="translate(358 169)">
+<path d="M-15-5l7-8h16l7 8L0 14ZM-15-5h30M-6-5l6 19 6-19-6-8Z" fill="none" stroke="#2952c7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M341 194h34" fill="none" stroke="#2952c7" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="408" y="137" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(446 169)">
+<path d="M0-15l13 5v8q-1 10-13 17Q-12 8-13-2v-8ZM0-9V8" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<rect x="496" y="137" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(534 169)">
+<path d="M0-15l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L0 8.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5Z" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<rect x="584" y="137" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(622 169)">
+<path d="M-6-14h12m-10 0v8l-8 12q-3 8 5 8h14q8 0 5-8L4-6v-8M-8 2h16M-4 8h2" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<rect x="672" y="137" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(710 169)">
+<path d="M-15-5l7-8h16l7 8L0 14ZM-15-5h30M-6-5l6 19 6-19-6-8Z" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<rect x="760" y="137" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(798 169)">
+<path d="M0-15l13 5v8q-1 10-13 17Q-12 8-13-2v-8ZM0-9V8" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<rect x="848" y="137" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(886 169)">
+<path d="M0-15l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L0 8.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5Z" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="31" y="260" font-size="22" fill="#14284a" font-weight="700" text-anchor="start">Mid-batch</text>
+<text x="31" y="286" font-size="18" fill="#445a76" font-weight="400" text-anchor="start">2 held · 2 loading</text>
+<rect x="232" y="231" width="76" height="64" rx="10" fill="#d9f6ed" stroke="none"/>
+<g transform="translate(270 263)">
+<path d="M-6-14h12m-10 0v8l-8 12q-3 8 5 8h14q8 0 5-8L4-6v-8M-8 2h16M-4 8h2" fill="none" stroke="#007468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M288 242l4 4 7-8" fill="none" stroke="#007468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="320" y="231" width="76" height="64" rx="10" fill="#d9f6ed" stroke="none"/>
+<g transform="translate(358 263)">
+<path d="M-15-5l7-8h16l7 8L0 14ZM-15-5h30M-6-5l6 19 6-19-6-8Z" fill="none" stroke="#007468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M376 242l4 4 7-8" fill="none" stroke="#007468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="408" y="231" width="76" height="64" rx="10" fill="#e9efff" stroke="none"/>
+<g transform="translate(446 263)">
+<path d="M0-15l13 5v8q-1 10-13 17Q-12 8-13-2v-8ZM0-9V8" fill="none" stroke="#2952c7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M429 288h34" fill="none" stroke="#2952c7" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="496" y="231" width="76" height="64" rx="10" fill="#e9efff" stroke="none"/>
+<g transform="translate(534 263)">
+<path d="M0-15l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L0 8.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5Z" fill="none" stroke="#2952c7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M517 288h34" fill="none" stroke="#2952c7" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="584" y="231" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(622 263)">
+<path d="M-6-14h12m-10 0v8l-8 12q-3 8 5 8h14q8 0 5-8L4-6v-8M-8 2h16M-4 8h2" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<rect x="672" y="231" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(710 263)">
+<path d="M-15-5l7-8h16l7 8L0 14ZM-15-5h30M-6-5l6 19 6-19-6-8Z" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<rect x="760" y="231" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(798 263)">
+<path d="M0-15l13 5v8q-1 10-13 17Q-12 8-13-2v-8ZM0-9V8" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<rect x="848" y="231" width="76" height="64" rx="10" fill="#edf2f8" stroke="none"/>
+<g transform="translate(886 263)">
+<path d="M0-15l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L0 8.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5Z" fill="none" stroke="#445a76" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M236 304v8h156v-8m-78 8v12" fill="none" stroke="#b63b26" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="314" y="351" font-size="20" fill="#b63b26" font-weight="600" text-anchor="middle">Release 2</text>
+<path d="M412 304v8h156v-8m-78 8v12" fill="none" stroke="#b63b26" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="490" y="351" font-size="20" fill="#b63b26" font-weight="600" text-anchor="middle">Drop 2 results</text>
+<path d="M588 304v8h332v-8m-166 8v12" fill="none" stroke="#b63b26" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="754" y="351" font-size="20" fill="#b63b26" font-weight="600" text-anchor="middle">4 never start</text>
+<text x="31" y="351" font-size="22" fill="#b63b26" font-weight="700" text-anchor="start">Cancel batch</text>
+<rect x="24" y="377" width="912" height="78" rx="10" fill="#edf2f8" stroke="none"/>
+<text x="480" y="407" font-size="20" fill="#14284a" font-weight="600" text-anchor="middle">The shop releases its GGResource Groups handles and keeps the catalog.</text>
+<text x="480" y="436" font-size="18" fill="#445a76" font-weight="500" text-anchor="middle">Without CsAsync, Unity coroutines use the same limit and cleanup rules.</text>
+</svg>

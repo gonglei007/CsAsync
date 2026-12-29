@@ -45,6 +45,8 @@ public class ScoreView : MonoBehaviour
 }
 ```
 
+![UnityFlow runs a main-thread call inline and queues a worker call. Cancellation skips a queued action only if it has yet to start.](Documentation~/unity-dispatch.svg)
+
 - Create `UnityFlow.For(owner, ct)` on Unity's main thread during play. It links the optional caller token, [component destruction](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour-destroyCancellationToken.html) and [play session exit](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Application-exitCancellationToken.html). Disabling a component leaves its scope alive. Dispose it in `OnDisable` if that is your boundary.
 - `UnityFlow.ForPlaySession(ct)` is independent of scene objects. Both factories return disposable scopes. Pass `flow.Token` to `RunAsync` or `Start` so cancellation ends pending callback waits. Dispose after the last step completes.
 - From any thread, `await flow.InvokeAsync(() => gameObject.name)` reads a value on the captured main thread. `flow.Step(action)` adapts a synchronous action to `Waterfall.AddTask` or `Parallel.AddTask`. Exceptions propagate to the returned Task or the step callback.

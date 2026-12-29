@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="448" viewBox="0 0 960 448" role="img" aria-labelledby="title desc" xml:lang="en" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title id="title">When does the UI action run?</title>
+<desc id="desc">A main-thread call runs inline. A worker posts to Unity. Cancellation can skip a queued action before it starts.</desc>
+<rect x="1" y="1" width="958" height="446" rx="18" fill="#fff" stroke="#d7e1ee"/>
+<path d="M1 76V19Q1 1 19 1H941Q959 1 959 19V76Z" fill="#14284a" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M33 39h9q6 0 10-7t10-7h12M42 39q6 0 10 7t10 7h12" fill="none" stroke="#80c1ff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="27" y="33" width="12" height="12" rx="6" fill="#fff" stroke="none"/>
+<rect x="68" y="19" width="12" height="12" rx="6" fill="#5de6c3" stroke="none"/>
+<rect x="68" y="47" width="12" height="12" rx="6" fill="#ffba96" stroke="none"/>
+<text x="103" y="49" font-size="29" fill="#fff" font-weight="700" text-anchor="start">When does the UI action run?</text>
+<text x="927" y="46" font-size="19" fill="#bcceed" font-weight="600" text-anchor="end" font-family="Consolas, Menlo, monospace">UnityFlow.InvokeAsync</text>
+<text x="32" y="114" font-size="21" fill="#445a76" font-weight="500" text-anchor="start">Create UnityFlow.For(this) on Unity’s main thread during play.</text>
+<rect x="33" y="155" width="5" height="32" rx="2" fill="#007468" stroke="none"/>
+<text x="50" y="178" font-size="20" fill="#14284a" font-weight="600" text-anchor="start">Main thread</text>
+<rect x="224" y="149" width="157" height="44" rx="9" fill="#d9f6ed" stroke="none"/>
+<text x="302.5" y="178" font-size="20" fill="#007468" font-weight="600" text-anchor="middle">InvokeAsync</text>
+<path d="M391 171H453" fill="none" stroke="#007468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M448 165l7 6-7 6" fill="none" stroke="#007468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="466" y="149" width="177" height="44" rx="9" fill="#d9f6ed" stroke="none"/>
+<text x="554.5" y="178" font-size="20" fill="#007468" font-weight="600" text-anchor="middle">Run inline</text>
+<path d="M32 211H928" fill="none" stroke="#d7e1ee" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="33" y="235" width="5" height="32" rx="2" fill="#2952c7" stroke="none"/>
+<text x="50" y="258" font-size="20" fill="#14284a" font-weight="600" text-anchor="start">Worker thread</text>
+<rect x="224" y="229" width="157" height="44" rx="9" fill="#e9efff" stroke="none"/>
+<text x="302.5" y="258" font-size="20" fill="#2952c7" font-weight="600" text-anchor="middle">InvokeAsync</text>
+<path d="M391 251H453" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M448 245l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="466" y="229" width="177" height="44" rx="9" fill="#edf2f8" stroke="none"/>
+<text x="554.5" y="258" font-size="20" fill="#445a76" font-weight="600" text-anchor="middle">Unity queue</text>
+<path d="M654 251H717" fill="none" stroke="#007468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M712 245l7 6-7 6" fill="none" stroke="#007468" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="730" y="229" width="198" height="44" rx="9" fill="#d9f6ed" stroke="none"/>
+<text x="829" y="258" font-size="20" fill="#007468" font-weight="600" text-anchor="middle">Run on main</text>
+<path d="M32 291H639M739 291H928" fill="none" stroke="#d7e1ee" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="33" y="315" width="5" height="32" rx="2" fill="#2952c7" stroke="none"/>
+<text x="50" y="338" font-size="20" fill="#14284a" font-weight="600" text-anchor="start">Worker thread</text>
+<rect x="224" y="309" width="157" height="44" rx="9" fill="#e9efff" stroke="none"/>
+<text x="302.5" y="338" font-size="20" fill="#2952c7" font-weight="600" text-anchor="middle">InvokeAsync</text>
+<path d="M391 331H453" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M448 325l7 6-7 6" fill="none" stroke="#798da7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="466" y="309" width="177" height="44" rx="9" fill="#edf2f8" stroke="none"/>
+<text x="554.5" y="338" font-size="20" fill="#445a76" font-weight="600" text-anchor="middle">Unity queue</text>
+<path d="M654 331H673" fill="none" stroke="#b63b26" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M681 323l16 16m0-16-16 16" fill="none" stroke="#b63b26" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="730" y="309" width="198" height="44" rx="9" fill="#ffebe3" stroke="none"/>
+<text x="829" y="338" font-size="20" fill="#b63b26" font-weight="600" text-anchor="middle">Skip action</text>
+<text x="689" y="302" font-size="18" fill="#b63b26" font-weight="700" text-anchor="middle">Cancel</text>
+<rect x="24" y="380" width="912" height="50" rx="10" fill="#edf2f8" stroke="none"/>
+<text x="480" y="412" font-size="20" fill="#14284a" font-weight="500" text-anchor="middle">Once the action starts, cancellation cannot interrupt it.</text>
+</svg>

@@ -8,6 +8,8 @@ C# asynchronous flow control library inspired by Node.js `async`. Provides compo
 
 Nested async callbacks quickly become unreadable — especially in game development where complex sequences of loading, animation, networking, and logic are the norm. CsAsync turns deeply nested "callback hell" into flat, linear, and maintainable code.
 
+![Waterfall runs distinct steps in sequence. Each processes one item at a time. Whilst tests before the first run and DoWhilst tests after it. Parallel can limit concurrency while CollectAsync preserves input order.](docs/images/workflows.svg)
+
 ### Game Development Scenarios
 
 | Primitive | Game Use Case |
@@ -71,6 +73,8 @@ try
 catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequested) { }
 ```
 
+![UnityFlow runs a main-thread call inline and queues a worker call. Cancellation skips a queued action only if it has yet to start.](Packages/com.gonglei.csasync/Documentation~/unity-dispatch.svg)
+
 - `UnityFlow.For(this)` cancels on destruction, play exit, caller cancellation or disposal. Disabling the component keeps the scope alive. Dispose in `OnDisable` for a shorter lifetime.
 - `UnityFlow.ForPlaySession()` can span scenes. Both factories accept a caller token. Pass `flow.Token` to `Start` or `RunAsync` to cancel pending callback waits.
 - `flow.InvokeAsync(() => gameObject.name)` reads a value on the main thread. Calls run inline there or queue from workers. Cancellation skips pending actions. Only the synchronous delegate is dispatched. Existing step and final callbacks retain their threading behavior.
@@ -88,6 +92,10 @@ catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequest
 #### Shop icon batches
 
 The [Demo lockfile](https://github.com/gonglei007/GGFramework-Demo/blob/41fa7ffe3a9de27b4f7af95ea73a144423e45221/unity_project/Packages/packages-lock.json) pins the optional Unity package to `unity-v0.1.0-preview.1`. Open **配置 / 商店 → 8 件集市** from the lobby after a regular offline or online start. Choose **并发 2** and then **暂留首批** to hold the first two loads. Six items stay queued. Select **继续交付** to finish or **取消批次** to release the batch. [Try the shop](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/config-shop.md#图标批次)
+
+The cancellation test lets two icons finish before pausing the next pair. Cancelling at that point releases the two loaded copies. Late results cannot update the shop, and the four queued loads never start.
+
+![Shop batch with two loading slots. The first pause holds no icons. After two deliveries, cancelling releases two copies, ignores two late results and skips four queued loads.](docs/images/shop-batch.svg)
 
 CsAsync limits concurrent loads to 1, 2 or 4. GGResource Groups manages the icon handles. Remove `com.gonglei.csasync` and the shop switches to Unity coroutines with the same limits and cleanup rules. [Both paths were tested locally](https://github.com/gonglei007/GGFramework-Demo/blob/41fa7ffe3a9de27b4f7af95ea73a144423e45221/documents/showcase-verification.md#商店图标批次验收).
 

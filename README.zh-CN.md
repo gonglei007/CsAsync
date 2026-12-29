@@ -8,6 +8,8 @@
 
 嵌套异步回调很快就会变得难以阅读——尤其是在游戏开发中，复杂的加载、动画、网络和逻辑序列是常态。CsAsync 将深层嵌套的"回调地狱"转变为扁平、线性、可维护的代码。
 
+![Waterfall 串行执行不同步骤，Each 逐项处理集合，Whilst 先判断，DoWhilst 先执行，Parallel 可限制并发，CollectAsync 按输入顺序返回结果。](docs/images/workflows.zh-CN.svg)
+
 ### 游戏开发场景
 
 | 原语 | 游戏用例 |
@@ -71,6 +73,8 @@ try
 catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequested) { }
 ```
 
+![UnityFlow 在主线程直接执行委托，工作线程调用则排队。取消时跳过尚未开始的委托，已开始的委托继续执行。](docs/images/unity-dispatch.zh-CN.svg)
+
 - `UnityFlow.For(this)` 随组件销毁、退出运行、外部令牌取消或主动释放而取消。停用组件仍保留作用域。需要随停用取消时，在 `OnDisable` 释放它。
 - `UnityFlow.ForPlaySession()` 适用于跨场景工作。两种作用域都支持传入调用方令牌。把 `flow.Token` 传入 `Start` 或 `RunAsync` 才能结束等待中的旧回调。
 - `flow.InvokeAsync(() => gameObject.name)` 在主线程读取值。主线程调用同步执行，工作线程调用排队执行，取消后尚未开始的动作会跳过。调度只覆盖传入的同步委托，原有任务和最终回调的线程约定不变。
@@ -88,6 +92,10 @@ catch (System.OperationCanceledException) when (flow.Token.IsCancellationRequest
 #### 商店图标批次
 
 [Demo 锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/41fa7ffe3a9de27b4f7af95ea73a144423e45221/unity_project/Packages/packages-lock.json)将可选包固定到 `unity-v0.1.0-preview.1`。从普通离线或联机入口进入大厅，选择 **配置 / 商店 → 8 件集市**。点击 **并发 2 → 暂留首批**，可看到 2 项加载中、6 项排队。点击 **继续交付** 完成加载，或点击 **取消批次** 释放资源。[商店体验步骤](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/config-shop.md#图标批次)
+
+取消测试会先让两个图标交付，再暂留接下来的两个。此时取消批次，商店会释放已加载的两份副本，忽略两个迟到结果，剩下四项不再启动。
+
+![商店图标并发上限为 2。暂留首批时持有 0 项，部分交付后取消时释放 2 项、忽略 2 项、停止排队 4 项。](docs/images/shop-batch.zh-CN.svg)
 
 CsAsync 将并发上限设为 1、2 或 4，GGResource Groups 管理图标句柄。移除 `com.gonglei.csasync` 后商店仍可用，自动改用 Unity 协程，沿用相同的并发上限和清理规则。[两条路径均已通过本地验证](https://github.com/gonglei007/GGFramework-Demo/blob/41fa7ffe3a9de27b4f7af95ea73a144423e45221/documents/showcase-verification.md#商店图标批次验收)。
 
